@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>店內佈告欄</title>
-<meta name="claude:search" content="平板用的店內佈告欄：大幅輪播目前進行中的活動，旁邊常駐一欄公告，頂部顯示日期與時鐘。連點標題五下進入編輯模式，可新增活動（標題、說明、起訖日期、底色、圖片或整張海報）與公告，活動依日期自動上下架，重要公告會金色置頂。深藍底配金色，像店面的數位看板、電子海報機或櫃檯告示牌。">
+<meta name="claude:search" content="平板用的店內佈告欄，給店內夥伴看：大幅輪播目前的活動，旁邊常駐一欄公告，頂部顯示日期與時鐘。活動依日期自動上下架，本店不配合的活動會大字標示「本店不適用」；公告可排程在指定時間出現與結束；時鐘提醒會在設定的時間全螢幕提示，例如即將營業、即將打烊。連點標題五下進入編輯模式，深藍底配金色，像店內的數位看板或員工公告欄。">
 <meta name="theme-color" content="#003e52">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -53,7 +53,7 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 #stage{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;min-height:0}
 #track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;border-radius:24px;scrollbar-width:none;overscroll-behavior-x:contain;min-height:0}
 #track::-webkit-scrollbar{display:none}
-.sl{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:3%;padding:clamp(22px,3.6vw,56px);overflow:hidden}
+.sl{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:3%;padding:clamp(22px,3.6vw,56px);overflow:hidden;position:relative}
 .tx{display:grid;gap:clamp(10px,1.4vw,20px);align-content:center}
 .tag{justify-self:start;padding:4px 14px;border-radius:99px;font-size:clamp(14px,1.4vw,19px);font-weight:700;background:color-mix(in srgb,currentColor 16%,transparent)}
 .sl h2{margin:0;font-size:clamp(32px,4.6vw,68px);line-height:1.1;font-weight:900;overflow-wrap:anywhere;text-wrap:balance}
@@ -65,6 +65,11 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 .art img{max-width:100%;max-height:100%;object-fit:contain;border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.3)}
 .poster{grid-template-columns:minmax(0,1fr);padding:clamp(10px,1.4vw,20px)}
 .poster .art img{border-radius:12px;box-shadow:none}
+.skip .tx>:not(.stamp){opacity:.6}.skip .art{opacity:.3;filter:grayscale(.7)}
+.stamp{justify-self:start;max-width:100%;display:grid;gap:4px;text-align:center;background:#c62828;color:#fff;border:5px solid #fff;border-radius:20px;padding:clamp(10px,1.4vw,20px) clamp(16px,2.2vw,32px);margin-top:clamp(4px,1vw,12px);transform:rotate(-3deg);box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.stamp strong{font-size:clamp(34px,4.4vw,72px);line-height:1.05;font-weight:900;letter-spacing:.04em}
+.stamp span{font-size:clamp(15px,1.5vw,21px);font-weight:700}
+.poster .stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-5deg);width:min(80%,640px);margin:0}
 .ctl{display:flex;align-items:center;justify-content:center;gap:6px}
 #dots{display:flex;flex-wrap:wrap;justify-content:center}
 .dot{height:44px;padding:0 4px;border:0;background:none;display:grid;place-items:center}
@@ -108,11 +113,22 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 </div>
 
 <style>
+#alarm{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:24px;text-align:center;background:var(--gold);color:#1d1408;animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{from{background:#bc955c}to{background:#d6b37c}}
+.al{display:grid;gap:clamp(8px,1.6vw,20px);justify-items:center}
+#al-t{font-size:clamp(72px,15vw,200px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#al-x{font-size:clamp(40px,7.5vw,110px);font-weight:900;line-height:1.1}
+#al-n{margin:0;font-size:clamp(18px,2.4vw,30px);font-weight:500;max-width:32ch}
+#al-ok{min-height:56px;padding:0 36px;margin-top:8px;border:0;border-radius:16px;background:#003e52;color:#fff;font-size:20px;font-weight:700}
+</style>
+<div id="alarm" hidden role="alert"><div class="al"><div id="al-t"></div><div id="al-x"></div><p id="al-n"></p><button type="button" id="al-ok">知道了</button></div></div>
+
+<style>
 #ed{position:fixed;inset:0;z-index:20;background:var(--sh2);color:var(--ink);display:grid;grid-template-rows:auto auto minmax(0,1fr)}
 .eh{display:flex;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--sh)}
 .eh h2{margin:0;flex:1;font-size:22px}
 .tabs{display:flex;gap:6px;padding:6px max(16px,env(safe-area-inset-left)) 10px;background:var(--sh);border-bottom:1px solid var(--line);overflow-x:auto}
-.tabs button{flex:none;min-height:44px;padding:0 22px;border:0;border-radius:99px;background:none;color:var(--mut);font-weight:700}
+.tabs button{flex:none;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:none;color:var(--mut);font-weight:700}
 .tabs [aria-selected=true]{background:var(--navy);color:#fff}
 .pane{overflow-y:auto;padding:18px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
 .pane>div{max-width:860px;margin:0 auto}
@@ -124,31 +140,34 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 .ph .hint{flex:1 1 240px;margin:0}
 .hint{font-size:14px;color:var(--mut);margin:6px 0 0}
 .row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;background:var(--sh);border-radius:16px;margin-bottom:8px}
-.sw{width:56px;height:56px;border-radius:12px;background-size:cover;background-position:center;display:grid;place-items:center;font-weight:900;color:#fff}
+.sw{width:56px;height:56px;border-radius:12px;background-size:cover;background-position:center;display:grid;place-items:center;font-weight:900;color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
 .row .m{border:0;background:none;padding:0;text-align:left;display:grid;gap:2px;min-height:44px;color:inherit}
 .row .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .s{font-size:14px;color:var(--mut)}
 .chip{display:inline-block;margin-right:8px;padding:0 8px;border-radius:99px;font-size:13px;font-weight:700;border:1px solid}
-.live{color:light-dark(#1d7a4c,#7fd6a9)}.soon{color:light-dark(#9a6a12,#e6c27a)}.end,.off{color:var(--mut)}.hotc{color:light-dark(#8a6326,#e2bf8a)}
+.live{color:light-dark(#1d7a4c,#7fd6a9)}.soon{color:light-dark(#9a6a12,#e6c27a)}.end,.off{color:var(--mut)}.hotc{color:light-dark(#8a6326,#e2bf8a)}.warn{color:light-dark(#c62828,#ff8a80)}
 .mv{display:flex;gap:4px}
 .mv button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sh2);color:var(--ink);font-size:18px;font-weight:700}
-.none-ed{padding:28px;margin:0;text-align:center;color:var(--mut);background:var(--sh);border-radius:16px}
+.none-ed{padding:28px;margin:0;text-align:center;color:var(--mut);background:var(--sh);border-radius:16px;display:grid;gap:14px;justify-items:center}
 .fld{display:grid;gap:6px;margin-bottom:14px}
 .fld>label,.lb{font-weight:700;font-size:15px}
 .fld input,.fld select,.fld textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sh2);color:var(--ink);font-size:16px}
 .fld textarea{resize:vertical;line-height:1.5}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
-.sws{display:flex;flex-wrap:wrap;gap:12px}
-.sws label{position:relative;width:44px;height:44px}
-.sws input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
+.sws,.days{display:flex;flex-wrap:wrap;gap:10px}
+.sws label,.days label{position:relative;width:44px;height:44px}
+.sws input,.days input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .sws span{display:block;width:100%;height:100%;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
 .sws input:checked+span{outline:3px solid var(--ink);outline-offset:3px}
-.sws input:focus-visible+span{outline:3px solid var(--gold);outline-offset:3px}
+.days span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:1px solid var(--line);background:var(--sh2);font-weight:700}
+.days input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}
+.sws input:focus-visible+span,.days input:focus-visible+span{outline:3px solid var(--gold);outline-offset:3px}
 .pv{display:grid;place-items:center;min-height:90px;padding:8px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);font-size:14px;overflow:hidden}
 .pv img{max-width:100%;max-height:180px;display:block;border-radius:8px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
-.tog input{width:22px;height:22px;accent-color:var(--navy)}
+.tog input{flex:none;width:22px;height:22px;accent-color:var(--navy)}
+.box{border:1px solid var(--line);border-radius:14px;padding:6px 14px 2px;margin-bottom:14px}
 .ov{position:fixed;inset:0;z-index:30;background:rgba(0,22,30,.6);display:grid;place-items:center;padding:16px}
 .card{width:min(560px,100%);max-height:100%;overflow-y:auto;background:var(--sh);color:var(--ink);border-radius:22px;padding:20px 20px 0}
 .card h3{margin:0 0 14px;font-size:22px}
@@ -163,28 +182,33 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 <div class="tabs" role="tablist">
 <button role="tab" type="button" data-t="acts" aria-selected="true">活動</button>
 <button role="tab" type="button" data-t="notes" aria-selected="false">公告</button>
+<button role="tab" type="button" data-t="alarms" aria-selected="false">提醒</button>
 <button role="tab" type="button" data-t="cfg" aria-selected="false">設定</button>
 </div>
 <section class="pane" id="p-acts"><div>
-<div class="ph"><p class="hint">活動依日期自動上下架。點一下可編輯，用箭頭調整播放順序。</p><button class="btn pri" id="add-a" type="button">新增活動</button></div>
+<div class="ph"><p class="hint">活動依日期自動上下架。本店沒配合的活動也可以放上來，標成「本店不配合」，看板會大字顯示不適用。</p><button class="btn pri" id="add-acts" type="button">新增活動</button></div>
 <div id="la"></div>
 </div></section>
 <section class="pane" id="p-notes" hidden><div>
-<div class="ph"><p class="hint">標為重要的公告會用金色置頂。</p><button class="btn pri" id="add-n" type="button">新增公告</button></div>
+<div class="ph"><p class="hint">可以預先排好公告出現和結束的時間。標為重要的公告會用金色置頂。</p><button class="btn pri" id="add-notes" type="button">新增公告</button></div>
 <div id="ln"></div>
+</div></section>
+<section class="pane" id="p-alarms" hidden><div>
+<div class="ph"><p class="hint">到了設定的時間，看板會整個畫面跳出提醒，夥伴按「知道了」或時間過了就會收起來。</p><button class="btn pri" id="add-alarms" type="button">新增提醒</button></div>
+<div id="lr"></div>
 </div></section>
 <section class="pane" id="p-cfg" hidden><div>
 <div class="fld"><label for="c-title">看板名稱</label><input type="text" id="c-title" maxlength="20"></div>
 <div class="fld"><label for="c-sec">每則活動停留時間</label><select id="c-sec"><option value="5">5 秒</option><option value="7">7 秒</option><option value="10">10 秒</option><option value="15">15 秒</option><option value="20">20 秒</option></select></div>
-<button class="btn pri" id="c-save" type="button">儲存設定</button>
+<label class="tog"><input type="checkbox" id="c-sound">提醒時播放提示音</label>
+<p class="hint" style="margin:0 0 14px">瀏覽器規定：看板開啟後要先點一下螢幕，才能播放聲音。</p>
+<div class="btns"><button class="btn pri" id="c-save" type="button">儲存設定</button><button class="btn" id="c-test" type="button">試聽提示音</button></div>
 <h3>這台裝置</h3>
-<div class="fld"><label for="c-pin">編輯密碼</label><input type="password" id="c-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="留空表示不上鎖"><p class="hint">只存在這台裝置上。設定後，連點標題要先輸入密碼才能編輯，避免客人誤觸。</p></div>
+<div class="fld"><label for="c-pin">編輯密碼</label><input type="password" id="c-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="留空表示不上鎖"><p class="hint">防止夥伴誤觸。設定後，連點標題要先輸入這組數字才能進入編輯；只存在這台裝置上。</p></div>
 <button class="btn" id="c-pins" type="button">儲存密碼</button>
+<div id="c-acct" hidden><h3>帳號</h3><p class="hint" id="c-who"></p><button class="btn" id="c-out" type="button" style="margin-top:10px">登出</button></div>
 <h3>資料</h3>
 <p class="hint" id="c-mode"></p>
-<div class="btns" style="margin:12px 0 18px"><button class="btn" id="c-copy" type="button">複製備份</button></div>
-<div class="fld"><label for="c-imp">還原備份（貼上之前複製的內容）</label><textarea id="c-imp" rows="3"></textarea></div>
-<button class="btn" id="c-impgo" type="button">還原備份</button>
 </div></section>
 </div>
 
@@ -200,20 +224,48 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 <div class="bar"><span class="sp"></span><button type="button" class="btn" id="px">取消</button><button class="btn pri" type="submit">進入編輯</button></div>
 </form></div>
 
+<div class="ov" id="lg" hidden><form class="card" id="lf">
+<h3>登入才能編輯</h3>
+<p class="hint" style="margin:-6px 0 14px">用你在 Firebase 建立的帳號登入，這台裝置登入一次就會記住。</p>
+<div class="fld"><label for="le">電子郵件</label><input type="email" id="le" autocomplete="username"></div>
+<div class="fld"><label for="lp">密碼</label><input type="password" id="lp" autocomplete="current-password"></div>
+<p class="err" id="lerr"></p>
+<div class="bar"><span class="sp"></span><button type="button" class="btn" id="lx">取消</button><button class="btn pri" type="submit" id="lgo">登入</button></div>
+</form></div>
+
 <div id="toast" hidden role="status"></div>
 
 <script>
 {
+/* ================= Firebase 設定 =================
+   到 Firebase 主控台 → 專案設定 → 一般 → 你的應用程式，
+   把 firebaseConfig 裡的值貼進下面對應的欄位。
+   apiKey 留空時，資料只存在這台裝置。 */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyBatXbAjX4mDkm_ZqTFF8_r4otCsSGv1jw",
+  authDomain:"bulletin-board-3352.firebaseapp.com",
+  projectId:"bulletin-board-3352",
+  storageBucket:"bulletin-board-3352.firebasestorage.app",
+  messagingSenderId:"691093785820",
+  appId:"1:691093785820:web:13c6122f4bbfc78fa0f819"
+};
+const FB_VER='10.12.2';
+/* ================================================= */
+
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=[['navy','深藍','#00516b','#ffffff'],['gold','金','#bc955c','#1d1408'],['tea','紅茶','#7a3424','#ffffff'],['milk','奶茶','#e6d3b8','#2a1d10'],['matcha','抹茶','#4f6b35','#ffffff'],['berry','莓果','#8e2c4f','#ffffff']];
 const col=k=>COLORS.find(c=>c[0]===k)||COLORS[0];
-const WK='日一二三四五六';
+const WK='日一二三四五六',WD=[1,2,3,4,5,6,0],ALL=[0,1,2,3,4,5,6];
 const pad=n=>String(n).padStart(2,'0');
 const ymd=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const nowKey=(d=new Date())=>ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
 const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const okDT=s=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s||'');
+const okTime=s=>/^\d{2}:\d{2}$/.test(s||'');
 const pd=s=>{const p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
 const md=s=>{const d=pd(s);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）'};
+const dt=s=>md(s.slice(0,10))+' '+s.slice(11,16);
 const gap=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const okImg=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);
@@ -222,42 +274,41 @@ const byOrder=(a,b)=>(a.order||0)-(b.order||0)||String(a.id).localeCompare(Strin
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const KEY='bboard.v1',PINK='bboard.pin';
-const DEF={title:'佈告欄',sec:7};
-const S={cfg:{...DEF},acts:[],notes:[]};
+const DEF={title:'佈告欄',sec:7,sound:true};
+const S={cfg:{...DEF},acts:[],notes:[],alarms:[]};
 const sec=()=>Math.min(60,Math.max(3,Number(S.cfg.sec)||7));
-let mode='boot',db=null,loaded=false,edOpen=false;
+let mode='boot',db=null,loaded=false,edOpen=false,fb=false,auth=null,user=null;
 
-function sample(){return{cfg:{...DEF},acts:[
-{id:'s1',order:1,sample:true,on:true,color:'tea',tag:'本期主推',title:'冬季熱飲上市',desc:'熱飲第二杯 8 折\n點餐時主動推薦，結帳記得按折扣鍵',start:addD(-13),end:addD(48),img:''},
-{id:'s2',order:2,sample:true,on:true,color:'gold',tag:'會員',title:'每週三會員日',desc:'大杯折 10 元，需出示會員條碼\n結帳前先問客人是不是會員',start:'',end:'',img:''},
-{id:'s3',order:3,sample:true,on:true,color:'berry',tag:'節日活動',title:'聖誕杯套加贈',desc:'單筆兩杯以上送一個杯套，送完為止\n杯套放在櫃檯下方第二格',start:addD(-2),end:addD(11),img:''},
-{id:'s4',order:4,sample:true,on:true,color:'matcha',tag:'常態',title:'自備環保杯折 5 元',desc:'可與其他優惠併用，結帳時按環保杯鍵',start:'',end:'',img:''}],
+const DEF_ALARMS=()=>[
+{id:'a1',order:1,on:true,time:'10:58',text:'即將營業',note:'',days:ALL.slice(),mins:2},
+{id:'a2',order:2,on:true,time:'21:58',text:'即將打烊',note:'',days:ALL.slice(),mins:2}];
+
+function sample(){return{cfg:{...DEF},alarms:DEF_ALARMS(),acts:[
+{id:'s1',order:1,sample:true,on:true,color:'tea',tag:'本期主推',title:'冬季熱飲上市',desc:'熱飲第二杯 8 折\n點餐時主動推薦，結帳記得按折扣鍵',start:addD(-13),end:addD(48),img:'',skip:false,skipNote:''},
+{id:'s2',order:2,sample:true,on:true,color:'gold',tag:'會員',title:'每週三會員日',desc:'大杯折 10 元，需出示會員條碼\n結帳前先問客人是不是會員',start:'',end:'',img:'',skip:false,skipNote:''},
+{id:'s3',order:3,sample:true,on:true,color:'berry',tag:'總部活動',title:'聖誕杯套加贈',desc:'單筆兩杯以上送一個杯套，送完為止',start:addD(-2),end:addD(11),img:'',skip:true,skipNote:'客人問起，請說明本店這次沒有參加'},
+{id:'s4',order:4,sample:true,on:true,color:'matcha',tag:'常態',title:'自備環保杯折 5 元',desc:'可與其他優惠併用，結帳時按環保杯鍵',start:'',end:'',img:'',skip:false,skipNote:''}],
 notes:[
-{id:'n1',order:1,sample:true,hot:true,text:'本週日閉店後盤點，晚班請預留 30 分鐘'},
-{id:'n2',order:2,sample:true,hot:false,text:'熱飲 SOP 已更新，上班前請先看過一次'},
-{id:'n3',order:3,sample:true,hot:false,text:'交班前檢查封口膜、杯套庫存，不足請寫在白板'},
-{id:'n4',order:4,sample:true,hot:false,text:'請假或換班，請至少提前 3 天告訴店長'}]}}
+{id:'n1',order:1,sample:true,on:true,hot:true,text:'本週日閉店後盤點，晚班請預留 30 分鐘',from:'',to:''},
+{id:'n2',order:2,sample:true,on:true,hot:false,text:'熱飲 SOP 已更新，上班前請先看過一次',from:'',to:''},
+{id:'n3',order:3,sample:true,on:true,hot:false,text:'交班前檢查封口膜、杯套庫存，不足請寫在白板',from:'',to:''},
+{id:'n4',order:4,sample:true,on:true,hot:false,text:'請假或換班，請至少提前 3 天告訴店長',from:'',to:''}]}}
 
-function clean(d){
-S.cfg={...DEF,...(d&&d.cfg||{})};
-S.acts=(d&&Array.isArray(d.acts)?d.acts:[]).filter(x=>x&&x.id);
-S.notes=(d&&Array.isArray(d.notes)?d.notes:[]).filter(x=>x&&x.id);
-}
+function clean(d){const arr=k=>(d&&Array.isArray(d[k])?d[k]:[]).filter(x=>x&&x.id);
+S.cfg={...DEF,...(d&&d.cfg||{})};S.acts=arr('acts');S.notes=arr('notes');S.alarms=arr('alarms')}
 
 /* ---------- toast ---------- */
 let tt=0;
 function toast(m,a,fn){const t=$('#toast');t.innerHTML='<span>'+esc(m)+'</span>'+(a?'<button type="button">'+esc(a)+'</button>':'');if(a)t.querySelector('button').onclick=()=>{t.hidden=true;fn()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},a?7000:3200)}
 
-/* ---------- storage: cloud (db) or this device ---------- */
+/* ---------- storage: Firebase / cloud / this device ---------- */
 function upsert(L,o){const i=L.findIndex(x=>x.id===o.id);if(i<0)L.push(o);else L[i]=o}
-function saveLocal(){const ok=LS.set(KEY,{cfg:S.cfg,acts:S.acts,notes:S.notes});if(!ok)toast('沒存進去：這台裝置空間不足或不允許儲存，試著縮小或刪除圖片');return ok}
-function fail(e){const m=String(e&&(e.code||e.message||e)||'');toast(/perm|grant|writer|denied|allow/i.test(m)?'你沒有這個看板的編輯權限':'儲存失敗，請稍後再試');return false}
+function saveLocal(){const ok=LS.set(KEY,{cfg:S.cfg,acts:S.acts,notes:S.notes,alarms:S.alarms});if(!ok)toast('沒存進去：這台裝置空間不足或不允許儲存，試著縮小或刪除圖片');return ok}
+function fail(e){const m=String(e&&(e.code||e.message||e)||'');toast(/perm|grant|writer|denied|allow|unauth/i.test(m)?'這個帳號沒有編輯權限':'儲存失敗，請稍後再試');return false}
 const store={
 async put(c,items){items.forEach(o=>upsert(S[c],o));render();if(mode!=='db')return saveLocal();for(const o of items){try{await db.doc(c+'/'+o.id).set(o)}catch(e){return fail(e)}}return true},
 async del(c,id){S[c]=S[c].filter(x=>x.id!==id);render();if(mode!=='db')return saveLocal();try{await db.doc(c+'/'+id).delete();return true}catch(e){return fail(e)}},
-async cfg(v){S.cfg={...S.cfg,...v};render();if(mode!=='db')return saveLocal();try{await db.doc('cfg/main').set(S.cfg);return true}catch(e){return fail(e)}},
-async all(d){const old={acts:S.acts.map(x=>x.id),notes:S.notes.map(x=>x.id)};clean(d);render();if(mode!=='db')return saveLocal();
-try{for(const c of ['acts','notes']){const keep=new Set(S[c].map(x=>x.id));for(const id of old[c])if(!keep.has(id))await db.doc(c+'/'+id).delete();for(const o of S[c])await db.doc(c+'/'+o.id).set(o)}await db.doc('cfg/main').set(S.cfg);return true}catch(e){return fail(e)}}
+async cfg(v){S.cfg={...S.cfg,...v};render();if(mode!=='db')return saveLocal();try{await db.doc('cfg/main').set(S.cfg);return true}catch(e){return fail(e)}}
 };
 
 /* ---------- carousel ---------- */
@@ -280,10 +331,11 @@ function slide(a,i){const c=col(a.color),img=okImg(a.img)?a.img:'',poster=img&&!
 if(okDate(a.start)&&okDate(a.end))dr='<span>'+md(a.start)+' – '+md(a.end)+'</span>';
 else if(okDate(a.end))dr='<span>即日起至 '+md(a.end)+'</span>';
 else if(okDate(a.start))dr='<span>'+md(a.start)+' 起</span>';
-if(okDate(a.end)){const g=gap(t,a.end);if(g===0)dr+='<b>今天最後一天</b>';else if(g<=14)dr+='<b>倒數 '+g+' 天</b>'}
-const tx=poster?'':'<div class="tx">'+(a.tag?'<span class="tag">'+esc(a.tag)+'</span>':'')+'<h2>'+esc(a.title)+'</h2>'+(a.desc?'<p>'+esc(a.desc)+'</p>':'')+(dr?'<div class="dr">'+dr+'</div>':'')+'</div>';
+if(okDate(a.end)&&!a.skip){const g=gap(t,a.end);if(g===0)dr+='<b>今天最後一天</b>';else if(g<=14)dr+='<b>倒數 '+g+' 天</b>'}
+const stamp=a.skip?'<div class="stamp"><strong>本店不適用</strong>'+(a.skipNote?'<span>'+esc(a.skipNote)+'</span>':'')+'</div>':'';
+const tx=poster?'':'<div class="tx">'+(a.tag?'<span class="tag">'+esc(a.tag)+'</span>':'')+'<h2>'+esc(a.title)+'</h2>'+(a.desc?'<p>'+esc(a.desc)+'</p>':'')+(dr?'<div class="dr">'+dr+'</div>':'')+stamp+'</div>';
 const art=img?'<img src="'+img+'" alt="'+esc(a.title||a.tag||'活動海報')+'">':cup(i+1);
-return '<section class="sl'+(poster?' poster':'')+'" style="background:'+c[2]+';color:'+c[3]+'" aria-label="活動 '+(i+1)+'">'+tx+'<div class="art">'+art+'</div></section>'}
+return '<section class="sl'+(poster?' poster':'')+(a.skip?' skip':'')+'" style="background:'+c[2]+';color:'+c[3]+'" aria-label="活動 '+(i+1)+(a.skip?'，本店不適用':'')+'">'+tx+'<div class="art">'+art+'</div>'+(poster?stamp:'')+'</section>'}
 
 function msgSlide(h,p){return '<section class="sl" style="background:#00516b;color:#fff"><div class="tx"><h2>'+esc(h)+'</h2>'+(p?'<p>'+esc(p)+'</p>':'')+'</div><div class="art">'+cup(0)+'</div></section>'}
 function setStage(h,p){lastKey='';n=0;cur=0;clearTimeout(tm);track.innerHTML=msgSlide(h,p);dots()}
@@ -310,23 +362,45 @@ $('#prev').onclick=()=>go(cur-1,true);
 $('#next').onclick=()=>go(cur+1,true);
 $('#dots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(b)go(+b.dataset.i,true)});
 
-/* ---------- notes ---------- */
+/* ---------- notes (with schedule) ---------- */
 const nl=$('#nl');let nKey='',nWait=Date.now()+5000,nEnd=false;
-function renderNotes(){const L=S.notes.filter(x=>x.text).sort((a,b)=>(b.hot?1:0)-(a.hot?1:0)||byOrder(a,b)),k=JSON.stringify(L);
+const noteLive=(x,k)=>x.on!==false&&(!okDT(x.from)||x.from<=k)&&(!okDT(x.to)||k<x.to);
+function renderNotes(){const k=nowKey(),L=S.notes.filter(x=>x.text&&noteLive(x,k)).sort((a,b)=>(b.hot?1:0)-(a.hot?1:0)||byOrder(a,b)),key=JSON.stringify(L);
 $('#hint').hidden=!(S.acts.some(x=>x.sample)||S.notes.some(x=>x.sample));
-if(k===nKey)return;nKey=k;$('#ncount').textContent=L.length?L.length+' 則':'';
+if(key===nKey)return;nKey=key;$('#ncount').textContent=L.length?L.length+' 則':'';
 nl.innerHTML=L.length?L.map(x=>'<li'+(x.hot?' class="hot"':'')+'>'+(x.hot?'<b>重要</b>':'')+esc(x.text)+'</li>').join(''):'<li class="none">目前沒有公告</li>'}
 setInterval(()=>{if(RM.matches||edOpen||document.hidden)return;const max=nl.scrollHeight-nl.clientHeight;if(max<4)return;const now=Date.now();if(now<nWait)return;
 if(nEnd){nl.scrollTop=0;nEnd=false;nWait=now+5000;return}nl.scrollTop=Math.min(max,nl.scrollTop+1);if(nl.scrollTop>=max-1){nEnd=true;nWait=now+5000}},45);
 ['pointerdown','wheel','touchstart'].forEach(e=>nl.addEventListener(e,()=>{nWait=Date.now()+15000;nEnd=false},{passive:true}));
 
+/* ---------- clock reminders ---------- */
+let curAl='',ac=null;const dismissed=new Set(),fired=new Set();
+const adays=a=>Array.isArray(a.days)&&a.days.length?a.days.map(Number):ALL;
+function daysTxt(a){const d=adays(a);if(d.length===7)return'每天';const s=WD.filter(x=>d.includes(x));if(s.join()==='1,2,3,4,5')return'週一到週五';if(s.join()==='6,0')return'週六、日';return'週'+s.map(x=>WK[x]).join('、')}
+function checkAlarms(d){if(!loaded)return;const t=ymd(d),now=d.getHours()*60+d.getMinutes(),wd=d.getDay();let hit=null;
+for(const a of [...S.alarms].sort(byOrder)){if(a.on===false||!okTime(a.time)||!adays(a).includes(wd))continue;
+const p=a.time.split(':').map(Number),s0=p[0]*60+p[1],dur=Math.min(60,Math.max(1,Number(a.mins)||2));
+if(now>=s0&&now<s0+dur){const key=t+'|'+a.id+'|'+a.time;if(!dismissed.has(key))hit={a,key}}}
+const box=$('#alarm');
+if(hit){$('#al-t').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
+if(curAl!==hit.key){curAl=hit.key;$('#al-x').textContent=hit.a.text||'提醒';$('#al-n').textContent=hit.a.note||'';$('#al-n').hidden=!hit.a.note;box.hidden=false;if(!fired.has(hit.key)){fired.add(hit.key);chime()}}}
+else if(curAl){curAl='';box.hidden=true}}
+function closeAlarm(){if(curAl)dismissed.add(curAl);curAl='';$('#alarm').hidden=true}
+$('#al-ok').onclick=closeAlarm;
+function unlockAudio(){try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}if(ac&&ac.state==='suspended')ac.resume()}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio);
+function chime(force){if(!force&&S.cfg.sound===false)return;if(!ac)return;try{const t0=ac.currentTime+.05;
+[[880,0],[1175,.32],[880,.64],[1175,.96],[1568,1.28]].forEach(([f,dt0])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+dt0);g.gain.linearRampToValueAtTime(.35,t0+dt0+.02);g.gain.exponentialRampToValueAtTime(.001,t0+dt0+.6);o.connect(g);g.connect(ac.destination);o.start(t0+dt0);o.stop(t0+dt0+.65)})}catch(e){}}
+
 /* ---------- render ---------- */
 function render(){$('#ttl').textContent=S.cfg.title||'佈告欄';document.documentElement.style.setProperty('--sec',sec()+'s');if(!loaded)return;renderStage();renderNotes();if(edOpen)renderEd()}
 
 /* ---------- clock ---------- */
-let today=ymd();
+let today=ymd(),lastMin='';
 function clock(){const d=new Date();$('#clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());$('#date').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+WK[d.getDay()];
-const t=ymd(d);if(t!==today){today=t;if(loaded)renderStage();if(edOpen)renderEd()}}
+const t=ymd(d);if(t!==today){today=t;if(loaded)renderStage()}
+const k=nowKey(d);if(k!==lastMin){lastMin=k;if(loaded)renderNotes();if(edOpen)renderEd()}
+checkAlarms(d)}
 clock();setInterval(clock,1000);
 
 /* ---------- fullscreen + keep screen on ---------- */
@@ -336,50 +410,73 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 document.addEventListener('pointerdown',wake,{once:true});
 $('#fs').onclick=async()=>{const el=document.documentElement;try{if(document.fullscreenElement||document.webkitFullscreenElement){await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)throw 0;await f.call(el)}}catch(e){toast('這裡無法切換全螢幕，可用瀏覽器「加入主畫面」後開啟')}wake()};
 
-/* ---------- edit entry: tap title 5 times ---------- */
+/* ---------- edit entry: tap title 5 times → PIN → login ---------- */
 let taps=[];
-$('#ttl').addEventListener('click',()=>{const now=Date.now();taps=taps.filter(t=>now-t<3000);taps.push(now);if(taps.length<5)return;taps=[];const p=LS.get(PINK);
-if(p){$('#pv').value='';$('#pe').textContent='';$('#pin').hidden=false;$('#pv').focus()}else openEd()});
-$('#pf').addEventListener('submit',e=>{e.preventDefault();if($('#pv').value===String(LS.get(PINK))){$('#pin').hidden=true;openEd()}else{$('#pe').textContent='密碼不對，再試一次';$('#pv').select()}});
+$('#ttl').addEventListener('click',()=>{const now=Date.now();taps=taps.filter(t=>now-t<3000);taps.push(now);if(taps.length<5)return;taps=[];
+const p=LS.get(PINK);if(p){$('#pv').value='';$('#pe').textContent='';$('#pin').hidden=false;$('#pv').focus()}else afterPin()});
+function afterPin(){if(fb&&!user){$('#lerr').textContent='';$('#lg').hidden=false;$('#le').focus()}else openEd()}
+$('#pf').addEventListener('submit',e=>{e.preventDefault();if($('#pv').value===String(LS.get(PINK))){$('#pin').hidden=true;afterPin()}else{$('#pe').textContent='密碼不對，再試一次';$('#pv').select()}});
 $('#px').onclick=()=>{$('#pin').hidden=true};
+$('#lx').onclick=()=>{$('#lg').hidden=true};
+$('#lf').addEventListener('submit',async e=>{e.preventDefault();if(!auth)return;$('#lerr').textContent='';$('#lgo').disabled=true;
+try{await auth.signInWithEmailAndPassword($('#le').value.trim(),$('#lp').value);user=auth.currentUser;$('#lp').value='';$('#lg').hidden=true;openEd()}
+catch(err){const c=String(err&&err.code||'');$('#lerr').textContent=/too-many/.test(c)?'嘗試太多次，請稍後再試':/network/.test(c)?'連不上網路，請檢查連線':'帳號或密碼不對'}
+finally{$('#lgo').disabled=false}});
 
 /* ---------- editor ---------- */
 function openEd(){if(!loaded){toast('資料還在載入，請稍候');return}edOpen=true;$('#ed').hidden=false;renderEd();fillCfg()}
 function closeEd(){edOpen=false;$('#ed').hidden=true;dots(true);plan()}
 $('#edx').onclick=closeEd;
-document.querySelectorAll('.tabs button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));['acts','notes','cfg'].forEach(t=>{$('#p-'+t).hidden=t!==b.dataset.t})}});
+document.querySelectorAll('.tabs button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));['acts','notes','alarms','cfg'].forEach(t=>{$('#p-'+t).hidden=t!==b.dataset.t})}});
 
-function status(a){const t=ymd();if(a.on===false)return['off','已隱藏'];if(okDate(a.start)&&t<a.start)return['soon','未開始'];if(okDate(a.end)&&t>a.end)return['end','已結束'];return['live','播放中']}
+function actStatus(a){const t=ymd();if(a.on===false)return['off','已隱藏'];if(okDate(a.start)&&t<a.start)return['soon','未開始'];if(okDate(a.end)&&t>a.end)return['end','已結束'];return['live','播放中']}
 function range(a){const s=okDate(a.start),e=okDate(a.end);return s&&e?md(a.start)+' – '+md(a.end):e?'至 '+md(a.end):s?md(a.start)+' 起':'不限日期'}
+function noteStatus(x){const k=nowKey();if(x.on===false)return['off','已隱藏'];if(okDT(x.from)&&k<x.from)return['soon','排程 '+dt(x.from)+' 出現'];if(okDT(x.to)&&k>=x.to)return['end','已結束'];return['live',okDT(x.to)?'顯示到 '+dt(x.to):'顯示中']}
 function mv(c,id,i,len){return '<span class="mv"><button type="button" data-mv="'+c+'" data-id="'+esc(id)+'" data-d="-1" aria-label="往前"'+(i?'':' disabled')+'>↑</button><button type="button" data-mv="'+c+'" data-id="'+esc(id)+'" data-d="1" aria-label="往後"'+(i<len-1?'':' disabled')+'>↓</button></span>'}
-function renderEd(){const A=[...S.acts].sort(byOrder),N=[...S.notes].sort(byOrder);
-$('#la').innerHTML=A.length?A.map((a,i)=>{const s=status(a),c=col(a.color),im=okImg(a.img)?';background-image:url('+a.img+')':'';
-return '<div class="row"><span class="sw" style="background-color:'+c[2]+im+'"></span><button class="m" type="button" data-k="acts" data-id="'+esc(a.id)+'"><span class="t">'+esc(a.title||'整張海報')+'</span><span class="s"><span class="chip '+s[0]+'">'+s[1]+'</span>'+(a.sample?'<span class="chip off">範例</span>':'')+esc(range(a))+'</span></button>'+mv('acts',a.id,i,A.length)+'</div>'}).join(''):'<p class="none-ed">還沒有活動，按「新增活動」開始。</p>';
-$('#ln').innerHTML=N.length?N.map((x,i)=>'<div class="row"><span class="sw" style="background-color:'+(x.hot?'#bc955c':'#00516b')+'">'+(x.hot?'!':'')+'</span><button class="m" type="button" data-k="notes" data-id="'+esc(x.id)+'"><span class="t">'+esc(x.text)+'</span><span class="s">'+(x.hot?'<span class="chip hotc">重要・置頂</span>':'')+(x.sample?'<span class="chip off">範例</span>':'')+'</span></button>'+mv('notes',x.id,i,N.length)+'</div>').join(''):'<p class="none-ed">還沒有公告，按「新增公告」開始。</p>'}
+const sampleChip=x=>x.sample?'<span class="chip off">範例</span>':'';
+function renderEd(){const A=[...S.acts].sort(byOrder),N=[...S.notes].sort(byOrder),R=[...S.alarms].sort(byOrder);
+$('#la').innerHTML=A.length?A.map((a,i)=>{const s=actStatus(a),c=col(a.color),im=okImg(a.img)?';background-image:url('+a.img+')':'';
+return '<div class="row"><span class="sw" style="background-color:'+c[2]+im+'"></span><button class="m" type="button" data-k="acts" data-id="'+esc(a.id)+'"><span class="t">'+esc(a.title||'整張海報')+'</span><span class="s"><span class="chip '+s[0]+'">'+s[1]+'</span>'+(a.skip?'<span class="chip warn">本店不適用</span>':'')+sampleChip(a)+esc(range(a))+'</span></button>'+mv('acts',a.id,i,A.length)+'</div>'}).join(''):'<div class="none-ed">還沒有活動，按「新增活動」開始。</div>';
+$('#ln').innerHTML=N.length?N.map((x,i)=>{const s=noteStatus(x);return '<div class="row"><span class="sw" style="background-color:'+(x.hot?'#bc955c':'#00516b')+'">'+(x.hot?'!':'')+'</span><button class="m" type="button" data-k="notes" data-id="'+esc(x.id)+'"><span class="t">'+esc(x.text)+'</span><span class="s"><span class="chip '+s[0]+'">'+esc(s[1])+'</span>'+(x.hot?'<span class="chip hotc">重要</span>':'')+sampleChip(x)+'</span></button>'+mv('notes',x.id,i,N.length)+'</div>'}).join(''):'<div class="none-ed">還沒有公告，按「新增公告」開始。</div>';
+$('#lr').innerHTML=R.length?R.map((a,i)=>'<div class="row"><span class="sw" style="background-color:'+(a.on===false?'#6b7a80':'#003e52')+'">'+esc(okTime(a.time)?a.time:'--:--')+'</span><button class="m" type="button" data-k="alarms" data-id="'+esc(a.id)+'"><span class="t">'+esc(a.text||'提醒')+'</span><span class="s"><span class="chip '+(a.on===false?'off':'live')+'">'+(a.on===false?'停用':'啟用')+'</span>'+esc(daysTxt(a))+'・顯示 '+(Number(a.mins)||2)+' 分鐘</span></button>'+mv('alarms',a.id,i,R.length)+'</div>').join(''):'<div class="none-ed"><span>還沒有提醒。</span><button class="btn pri" id="al-def" type="button">加入 10:58 即將營業、21:58 即將打烊</button></div>'}
 
 function move(c,id,d){const L=[...S[c]].sort(byOrder),i=L.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];
 const ch=[];L.forEach((x,k)=>{if(x.order!==k+1)ch.push({...x,order:k+1})});if(ch.length)store.put(c,ch)}
-$('#ed').addEventListener('click',e=>{const m=e.target.closest('[data-mv]');if(m){move(m.dataset.mv,m.dataset.id,+m.dataset.d);return}
+$('#ed').addEventListener('click',e=>{if(e.target.id==='al-def'){store.put('alarms',DEF_ALARMS()).then(ok=>{if(ok)toast('已加入兩個提醒')});return}
+const m=e.target.closest('[data-mv]');if(m){move(m.dataset.mv,m.dataset.id,+m.dataset.d);return}
 const o=e.target.closest('.m');if(o){const c=o.dataset.k,x=S[c].find(y=>y.id===o.dataset.id);if(x)openForm(c,x)}});
-$('#add-a').onclick=()=>openForm('acts');
-$('#add-n').onclick=()=>openForm('notes');
+['acts','notes','alarms'].forEach(c=>{$('#add-'+c).onclick=()=>openForm(c)});
 
-/* ---------- item form ---------- */
+/* ---------- item forms ---------- */
 let fk='',fo=null,orig=null,fNew=false;
 const pv=s=>okImg(s)?'<img src="'+s+'" alt="活動圖片預覽">':'尚未放圖片';
+const NAMES={acts:'活動',notes:'公告',alarms:'提醒'};
 function actForm(a){return '<div class="fld"><label for="f-title">標題</label><input type="text" id="f-title" maxlength="40" placeholder="例如：冬季熱飲上市" value="'+esc(a.title)+'"></div>'
-+'<div class="fld"><label for="f-tag">小標籤</label><input type="text" id="f-tag" maxlength="12" placeholder="例如：限時優惠" value="'+esc(a.tag)+'"></div>'
++'<div class="fld"><label for="f-tag">小標籤</label><input type="text" id="f-tag" maxlength="12" placeholder="例如：本期主推、總部活動" value="'+esc(a.tag)+'"></div>'
 +'<div class="fld"><label for="f-desc">說明</label><textarea id="f-desc" rows="3" maxlength="120">'+esc(a.desc)+'</textarea></div>'
 +'<div class="two"><div class="fld"><label for="f-start">開始日期</label><input type="date" id="f-start" value="'+(okDate(a.start)?a.start:'')+'"></div><div class="fld"><label for="f-end">結束日期</label><input type="date" id="f-end" value="'+(okDate(a.end)?a.end:'')+'"></div></div>'
 +'<p class="hint" style="margin:-6px 0 14px">日期留空代表不限。還沒開始的活動會在當天自動上架，過了結束日自動下架。</p>'
++'<div class="box"><label class="tog"><input type="checkbox" id="f-skip"'+(a.skip?' checked':'')+'>本店不配合（看板上大字顯示「本店不適用」）</label>'
++'<div class="fld"><label for="f-skipn">給夥伴的說明（選填）</label><input type="text" id="f-skipn" maxlength="40" placeholder="例如：客人問起，請說明本店沒有參加" value="'+esc(a.skipNote||'')+'"></div></div>'
 +'<div class="fld"><span class="lb">底色</span><div class="sws">'+COLORS.map(c=>'<label title="'+c[1]+'"><input type="radio" name="f-col" value="'+c[0]+'" aria-label="'+c[1]+'"'+(a.color===c[0]?' checked':'')+'><span style="background:'+c[2]+'"></span></label>').join('')+'</div></div>'
 +'<div class="fld"><span class="lb">圖片</span><div class="pv" id="f-pv">'+pv(a.img)+'</div><div class="btns"><button type="button" class="btn" id="f-pick">選擇圖片</button><button type="button" class="btn" id="f-noimg">移除圖片</button></div><input type="file" id="f-img" accept="image/*" hidden><p class="hint">標題留空、只放圖片，就會整張當海報顯示。</p></div>'
 +'<label class="tog"><input type="checkbox" id="f-on"'+(a.on!==false?' checked':'')+'>在看板上顯示</label>'}
 function noteForm(x){return '<div class="fld"><label for="f-text">公告內容</label><textarea id="f-text" rows="4" maxlength="200">'+esc(x.text)+'</textarea></div>'
-+'<label class="tog"><input type="checkbox" id="f-hot"'+(x.hot?' checked':'')+'>標為重要（金色置頂）</label>'}
-function openForm(c,o){fk=c;orig=o||null;fNew=!o;fo=o?{...o}:c==='acts'?{id:uid(),title:'',tag:'',desc:'',start:ymd(),end:'',color:'navy',on:true,img:''}:{id:uid(),text:'',hot:false};
-$('#fh').textContent=(fNew?'新增':'編輯')+(c==='acts'?'活動':'公告');$('#fe').textContent='';$('#fdel').hidden=fNew;
-$('#fb').innerHTML=c==='acts'?actForm(fo):noteForm(fo);$('#fm').hidden=false;$('#ff').scrollTop=0}
++'<label class="tog"><input type="checkbox" id="f-hot"'+(x.hot?' checked':'')+'>標為重要（金色置頂）</label>'
++'<div class="two" style="margin-top:10px"><div class="fld"><label for="f-from">開始顯示</label><input type="datetime-local" id="f-from" value="'+(okDT(x.from)?x.from:'')+'"></div><div class="fld"><label for="f-to">結束顯示</label><input type="datetime-local" id="f-to" value="'+(okDT(x.to)?x.to:'')+'"></div></div>'
++'<p class="hint" style="margin:-6px 0 14px">留空代表馬上顯示、不會自動結束。例如設 12/25 12:00 開始，時間到才會出現在看板上。</p>'
++'<label class="tog"><input type="checkbox" id="f-on"'+(x.on!==false?' checked':'')+'>啟用這則公告</label>'}
+function alarmForm(a){const d=adays(a);return '<div class="two"><div class="fld"><label for="f-time">提醒時間</label><input type="time" id="f-time" value="'+(okTime(a.time)?a.time:'')+'"></div>'
++'<div class="fld"><label for="f-mins">畫面顯示多久</label><select id="f-mins">'+[1,2,3,5,10].map(m=>'<option value="'+m+'"'+((Number(a.mins)||2)===m?' selected':'')+'>'+m+' 分鐘</option>').join('')+'</select></div></div>'
++'<div class="fld"><label for="f-atext">提醒文字</label><input type="text" id="f-atext" maxlength="16" placeholder="例如：即將營業" value="'+esc(a.text)+'"></div>'
++'<div class="fld"><label for="f-anote">補充說明（選填）</label><input type="text" id="f-anote" maxlength="50" placeholder="例如：開燈、開音樂、確認零用金" value="'+esc(a.note||'')+'"></div>'
++'<div class="fld"><span class="lb">哪幾天提醒</span><div class="days">'+WD.map(x=>'<label><input type="checkbox" name="f-day" value="'+x+'" aria-label="星期'+WK[x]+'"'+(d.includes(x)?' checked':'')+'><span>'+WK[x]+'</span></label>').join('')+'</div></div>'
++'<label class="tog"><input type="checkbox" id="f-on"'+(a.on!==false?' checked':'')+'>啟用這個提醒</label>'}
+function blank(c){return c==='acts'?{id:uid(),title:'',tag:'',desc:'',start:ymd(),end:'',color:'navy',on:true,img:'',skip:false,skipNote:''}
+:c==='notes'?{id:uid(),text:'',hot:false,from:'',to:'',on:true}:{id:uid(),time:'',text:'',note:'',days:ALL.slice(),mins:2,on:true}}
+function openForm(c,o){fk=c;orig=o||null;fNew=!o;fo=o?{...o}:blank(c);
+$('#fh').textContent=(fNew?'新增':'編輯')+NAMES[c];$('#fe').textContent='';$('#fdel').hidden=fNew;
+$('#fb').innerHTML=c==='acts'?actForm(fo):c==='notes'?noteForm(fo):alarmForm(fo);$('#fm').hidden=false;$('#ff').scrollTop=0}
 function closeForm(){$('#fm').hidden=true}
 $('#fx').onclick=closeForm;
 
@@ -391,46 +488,56 @@ $('#fb').addEventListener('click',e=>{if(e.target.id==='f-pick')$('#f-img').clic
 $('#fb').addEventListener('change',async e=>{if(e.target.id!=='f-img')return;const f=e.target.files&&e.target.files[0];if(!f)return;$('#f-pv').textContent='處理中…';
 try{fo.img=await shrink(f);$('#f-pv').innerHTML=pv(fo.img);$('#fe').textContent=''}catch(err){$('#f-pv').innerHTML=pv(fo.img);$('#fe').textContent='這張圖片讀不了，換一張試試'}e.target.value=''});
 
-$('#ff').addEventListener('submit',e=>{e.preventDefault();const v=id=>($(id).value||'').trim();let o;
+$('#ff').addEventListener('submit',e=>{e.preventDefault();const v=id=>($(id).value||'').trim(),bad=m=>{$('#fe').textContent=m};let o;
 if(fk==='acts'){const ch=document.querySelector('input[name="f-col"]:checked');
-o={...fo,title:v('#f-title'),tag:v('#f-tag'),desc:v('#f-desc'),start:$('#f-start').value,end:$('#f-end').value,color:ch?ch.value:'navy',on:$('#f-on').checked};
-if(!o.title&&!okImg(o.img)){$('#fe').textContent='請填標題，或放一張圖片';return}
-if(okDate(o.start)&&okDate(o.end)&&o.end<o.start){$('#fe').textContent='結束日期要在開始日期之後';return}}
-else{o={...fo,text:v('#f-text'),hot:$('#f-hot').checked};if(!o.text){$('#fe').textContent='請輸入公告內容';return}}
+o={...fo,title:v('#f-title'),tag:v('#f-tag'),desc:v('#f-desc'),start:$('#f-start').value,end:$('#f-end').value,color:ch?ch.value:'navy',on:$('#f-on').checked,skip:$('#f-skip').checked,skipNote:v('#f-skipn')};
+if(!o.title&&!okImg(o.img))return bad('請填標題，或放一張圖片');
+if(okDate(o.start)&&okDate(o.end)&&o.end<o.start)return bad('結束日期要在開始日期之後')}
+else if(fk==='notes'){o={...fo,text:v('#f-text'),hot:$('#f-hot').checked,from:$('#f-from').value.slice(0,16),to:$('#f-to').value.slice(0,16),on:$('#f-on').checked};
+if(!o.text)return bad('請輸入公告內容');
+if(okDT(o.from)&&okDT(o.to)&&o.to<=o.from)return bad('結束時間要在開始時間之後')}
+else{const ds=[...document.querySelectorAll('input[name="f-day"]:checked')].map(x=>Number(x.value));
+o={...fo,time:$('#f-time').value.slice(0,5),mins:Number($('#f-mins').value)||2,text:v('#f-atext'),note:v('#f-anote'),days:ds,on:$('#f-on').checked};
+if(!okTime(o.time))return bad('請設定提醒時間');if(!o.text)return bad('請輸入提醒文字');if(!ds.length)return bad('至少選一天')}
 delete o.sample;if(fNew)o.order=Math.max(0,...S[fk].map(x=>x.order||0))+1;
 const c=fk;closeForm();store.put(c,[o]).then(ok=>{if(ok)toast('已儲存')})});
 
 $('#fdel').onclick=()=>{const c=fk,o=orig;closeForm();if(!o)return;store.del(c,o.id).then(ok=>{if(ok)toast('已刪除「'+String(o.title||o.text||'海報').slice(0,14)+'」','復原',()=>store.put(c,[o]))})};
 
 /* ---------- settings ---------- */
-function fillCfg(){$('#c-title').value=S.cfg.title||'';$('#c-sec').value=String(sec());if(!$('#c-sec').value)$('#c-sec').value='7';$('#c-pin').value=LS.get(PINK)||'';
-$('#c-mode').textContent=mode==='db'?'資料存在雲端：用同一個看板連結開啟的手機和平板會即時同步，在手機上改，平板馬上更新。':'資料只存在這台裝置的瀏覽器裡。要搬到別台，先按「複製備份」，再到新裝置「還原備份」。'}
-$('#c-save').onclick=()=>{store.cfg({title:$('#c-title').value.trim()||'佈告欄',sec:+$('#c-sec').value||7}).then(ok=>{if(ok)toast('設定已儲存')})};
+function fillCfg(){$('#c-title').value=S.cfg.title||'';$('#c-sec').value=String(sec());if(!$('#c-sec').value)$('#c-sec').value='7';$('#c-sound').checked=S.cfg.sound!==false;$('#c-pin').value=LS.get(PINK)||'';
+$('#c-acct').hidden=!(fb&&user);if(fb&&user)$('#c-who').textContent='目前登入：'+(user.email||'');
+$('#c-mode').textContent=fb?'資料存在 Firebase：所有開這個網址的平板和手機會即時同步，只有登入的帳號能修改；暫時斷網時會先顯示最後一次的內容。':mode==='db'?'資料存在雲端：用同一個看板連結開啟的手機和平板會即時同步。':'還沒設定 Firebase，資料只存在這台裝置的瀏覽器裡。'}
+$('#c-save').onclick=()=>{store.cfg({title:$('#c-title').value.trim()||'佈告欄',sec:+$('#c-sec').value||7,sound:$('#c-sound').checked}).then(ok=>{if(ok)toast('設定已儲存')})};
+$('#c-test').onclick=()=>{unlockAudio();setTimeout(()=>chime(true),60)};
 $('#c-pins').onclick=()=>{const p=$('#c-pin').value.trim();if(p&&!/^\d{4,8}$/.test(p)){toast('密碼請用 4 到 8 位數字');return}let ok;
 if(p)ok=LS.set(PINK,p);else{try{localStorage.removeItem(PINK);ok=true}catch(e){ok=false}}toast(ok?(p?'已設定密碼':'已取消密碼'):'這台裝置無法儲存密碼')};
-$('#c-copy').onclick=async()=>{const t=JSON.stringify({cfg:S.cfg,acts:S.acts,notes:S.notes});try{await navigator.clipboard.writeText(t);toast('備份已複製，可貼到記事本保存')}catch(e){$('#c-imp').value=t;$('#c-imp').select();toast('無法自動複製，已放進下方欄位，請手動複製')}};
-$('#c-impgo').onclick=()=>{let d;try{d=JSON.parse($('#c-imp').value)}catch(e){d=null}
-if(!d||!Array.isArray(d.acts)||!Array.isArray(d.notes)){toast('內容格式不對，請貼上完整的備份');return}
-const prev={cfg:S.cfg,acts:S.acts,notes:S.notes};store.all(d).then(ok=>{if(ok){$('#c-imp').value='';fillCfg();toast('已還原備份','復原',()=>{store.all(prev).then(fillCfg)})}})};
+$('#c-out').onclick=async()=>{try{await auth.signOut()}catch(e){}user=null;closeEd();toast('已登出')};
 
 /* ---------- keys ---------- */
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#fm').hidden){closeForm();return}if(!$('#pin').hidden){$('#pin').hidden=true;return}if(edOpen){closeEd();return}}
-if(edOpen||!$('#fm').hidden||!$('#pin').hidden)return;if(e.key==='ArrowLeft')go(cur-1,true);else if(e.key==='ArrowRight')go(cur+1,true)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#fm').hidden){closeForm();return}if(!$('#pin').hidden){$('#pin').hidden=true;return}if(!$('#lg').hidden){$('#lg').hidden=true;return}if(edOpen){closeEd();return}if(curAl){closeAlarm();return}}
+if(edOpen||!$('#fm').hidden||!$('#pin').hidden||!$('#lg').hidden)return;if(e.key==='ArrowLeft')go(cur-1,true);else if(e.key==='ArrowRight')go(cur+1,true)});
 
 /* ---------- boot ---------- */
 function startLocal(){if(mode!=='boot')return;mode='local';const d=LS.get(KEY);clean(d&&Array.isArray(d.acts)?d:sample());loaded=true;render()}
 function startDb(d){db=d;mode='db';loaded=false;clean(null);let ready=false;
 const lt=setTimeout(()=>{if(!ready)setStage('暫時連不上看板資料','請檢查網路，連線恢復後會自動更新。')},10000);
-const bad=()=>{clearTimeout(lt);if(!ready)setStage('無法讀取看板資料','請確認已登入，並有這個看板的檢視權限。')};
-const sub=c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(x=>({...x.data(),id:x.id}));if(!ready){ready=true;clearTimeout(lt);loaded=true}render()},bad);
-sub('acts');sub('notes');
+const bad=()=>{clearTimeout(lt);if(!ready)setStage('無法讀取看板資料','請檢查網路與資料庫規則設定。')};
+const sub=c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(x=>({...x.data(),id:x.id}));if(c==='acts'&&!ready){ready=true;clearTimeout(lt);loaded=true}render()},bad);
+sub('acts');sub('notes');sub('alarms');
 db.doc('cfg/main').onSnapshot(s=>{S.cfg={...DEF,...(s.exists?s.data():{})};render()},()=>{})}
+function loadJs(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function loadFB(){const b='https://www.gstatic.com/firebasejs/'+FB_VER+'/';await loadJs(b+'firebase-app-compat.js');await Promise.all([loadJs(b+'firebase-firestore-compat.js'),loadJs(b+'firebase-auth-compat.js')]);
+firebase.initializeApp(FIREBASE_CONFIG);const fs=firebase.firestore();try{fs.settings({ignoreUndefinedProperties:true})}catch(e){}
+try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+auth=firebase.auth();auth.onAuthStateChanged(u=>{user=u;if(edOpen){if(!u)closeEd();else fillCfg()}});return fs}
 
 setStage('載入中…','');
 const cl=window.claude;
 if(!cl&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}
 if(cl&&typeof cl.use==='function'){const bt=setTimeout(startLocal,8000);
 cl.use('db').then(d=>{clearTimeout(bt);if(d){if(mode!=='db'){mode='boot';startDb(d)}}else startLocal()},()=>{clearTimeout(bt);startLocal()})}
+else if(FIREBASE_CONFIG.apiKey){fb=true;loadFB().then(startDb).catch(()=>{setStage('連不上看板資料','請檢查網路，一分鐘後會自動重試。');setTimeout(()=>location.reload(),60000)})}
 else startLocal();
 }
 </script>
