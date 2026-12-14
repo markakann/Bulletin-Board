@@ -104,6 +104,9 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 #nl li:last-child{border-bottom:0}
 #nl .hot{background:var(--gold);color:#1d1408;border:0;border-radius:16px;padding:14px 18px;margin:6px 0 8px;font-weight:700}
 #nl .hot b{display:block;font-size:14px;opacity:.75}
+#nl strong{display:block;font-weight:900;line-height:1.35}
+#nl .d{display:block;margin-top:4px;font-size:.86em;font-weight:500;line-height:1.5;color:#cfe0e6}
+#nl .hot .d{color:#3a2a14}
 #nl .none{color:#9fbcc6}
 #hint{margin:0;padding:10px 22px 16px;font-size:13px;color:#9fbcc6;border-top:1px solid rgba(255,255,255,.1)}
 </style>
@@ -292,10 +295,10 @@ function sample(){return{cfg:{...DEF},alarms:DEF_ALARMS(),acts:[
 {id:'s3',order:3,sample:true,on:true,color:'berry',tag:'總部活動',title:'聖誕杯套加贈',desc:'單筆兩杯以上送一個杯套，送完為止',start:addD(-2),end:addD(11),img:'',skip:true,skipNote:''},
 {id:'s4',order:4,sample:true,on:true,color:'matcha',tag:'常態',title:'自備環保杯折 5 元',desc:'可與其他優惠併用，結帳時按環保杯鍵',start:'',end:'',img:'',skip:false,skipNote:''}],
 notes:[
-{id:'n1',order:1,sample:true,on:true,hot:true,text:'本週日閉店後盤點，晚班請預留 30 分鐘',from:'',to:''},
-{id:'n2',order:2,sample:true,on:true,hot:false,text:'熱飲 SOP 已更新，上班前請先看過一次',from:'',to:''},
-{id:'n3',order:3,sample:true,on:true,hot:false,text:'交班前檢查封口膜、杯套庫存，不足請寫在白板',from:'',to:''},
-{id:'n4',order:4,sample:true,on:true,hot:false,text:'請假或換班，請至少提前 3 天告訴店長',from:'',to:''}]}}
+{id:'n1',order:1,sample:true,on:true,hot:true,title:'本週日盤點',text:'閉店後開始，晚班請預留 30 分鐘',from:'',to:''},
+{id:'n2',order:2,sample:true,on:true,hot:false,title:'熱飲 SOP 更新',text:'上班前請先看過一次',from:'',to:''},
+{id:'n3',order:3,sample:true,on:true,hot:false,title:'交班前檢查',text:'封口膜、杯套庫存\n不足請寫在白板',from:'',to:''},
+{id:'n4',order:4,sample:true,on:true,hot:false,title:'請假與換班',text:'請至少提前 3 天告訴店長',from:'',to:''}]}}
 
 function clean(d){const arr=k=>(d&&Array.isArray(d[k])?d[k]:[]).filter(x=>x&&x.id);
 S.cfg={...DEF,...(d&&d.cfg||{})};S.acts=arr('acts');S.notes=arr('notes');S.alarms=arr('alarms')}
@@ -371,10 +374,12 @@ $('#dots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(b)go
 /* ---------- notes (with schedule) ---------- */
 const nl=$('#nl');let nKey='',nWait=Date.now()+5000,nEnd=false;
 const noteLive=(x,k)=>x.on!==false&&(!okDT(x.from)||x.from<=k)&&(!okDT(x.to)||k<x.to);
-function renderNotes(){const k=nowKey(),L=S.notes.filter(x=>x.text&&noteLive(x,k)).sort((a,b)=>(b.hot?1:0)-(a.hot?1:0)||byOrder(a,b)),key=JSON.stringify(L);
+function noteHtml(x){const t=String(x.title||'').trim(),d=String(x.text||'').trim();
+return (t?'<strong>'+esc(t)+'</strong>':'')+(d?(t?'<span class="d">'+esc(d)+'</span>':esc(d)):'')}
+function renderNotes(){const k=nowKey(),L=S.notes.filter(x=>(x.title||x.text)&&noteLive(x,k)).sort((a,b)=>(b.hot?1:0)-(a.hot?1:0)||byOrder(a,b)),key=JSON.stringify(L);
 $('#hint').hidden=!(S.acts.some(x=>x.sample)||S.notes.some(x=>x.sample));
 if(key===nKey)return;nKey=key;$('#ncount').textContent=L.length?L.length+' 則':'';
-nl.innerHTML=L.length?L.map(x=>'<li'+(x.hot?' class="hot"':'')+'>'+(x.hot?'<b>重要</b>':'')+esc(x.text)+'</li>').join(''):'<li class="none">目前沒有公告</li>'}
+nl.innerHTML=L.length?L.map(x=>'<li'+(x.hot?' class="hot"':'')+'>'+(x.hot?'<b>重要</b>':'')+noteHtml(x)+'</li>').join(''):'<li class="none">目前沒有公告</li>'}
 setInterval(()=>{if(RM.matches||edOpen||document.hidden)return;const max=nl.scrollHeight-nl.clientHeight;if(max<4)return;const now=Date.now();if(now<nWait)return;
 if(nEnd){nl.scrollTop=0;nEnd=false;nWait=now+5000;return}nl.scrollTop=Math.min(max,nl.scrollTop+1);if(nl.scrollTop>=max-1){nEnd=true;nWait=now+5000}},45);
 ['pointerdown','wheel','touchstart'].forEach(e=>nl.addEventListener(e,()=>{nWait=Date.now()+15000;nEnd=false},{passive:true}));
@@ -443,7 +448,7 @@ const sampleChip=x=>x.sample?'<span class="chip off">範例</span>':'';
 function renderEd(){const A=[...S.acts].sort(byOrder),N=[...S.notes].sort(byOrder),R=[...S.alarms].sort(byOrder);
 $('#la').innerHTML=A.length?A.map((a,i)=>{const s=actStatus(a),c=col(a.color),im=okImg(a.img)?';background-image:url('+a.img+')':'';
 return '<div class="row"><span class="sw" style="background-color:'+c[2]+im+'"></span><button class="m" type="button" data-k="acts" data-id="'+esc(a.id)+'"><span class="t">'+esc(a.title||a.tag||'圖片活動')+'</span><span class="s"><span class="chip '+s[0]+'">'+s[1]+'</span>'+(a.skip?'<span class="chip warn">'+esc(skipText(a))+'</span>':'')+sampleChip(a)+esc(range(a))+'</span></button>'+mv('acts',a.id,i,A.length)+'</div>'}).join(''):'<div class="none-ed">還沒有活動，按「新增活動」開始。</div>';
-$('#ln').innerHTML=N.length?N.map((x,i)=>{const s=noteStatus(x);return '<div class="row"><span class="sw" style="background-color:'+(x.hot?'#bc955c':'#00516b')+'">'+(x.hot?'!':'')+'</span><button class="m" type="button" data-k="notes" data-id="'+esc(x.id)+'"><span class="t">'+esc(x.text)+'</span><span class="s"><span class="chip '+s[0]+'">'+esc(s[1])+'</span>'+(x.hot?'<span class="chip hotc">重要</span>':'')+sampleChip(x)+'</span></button>'+mv('notes',x.id,i,N.length)+'</div>'}).join(''):'<div class="none-ed">還沒有公告，按「新增公告」開始。</div>';
+$('#ln').innerHTML=N.length?N.map((x,i)=>{const s=noteStatus(x);return '<div class="row"><span class="sw" style="background-color:'+(x.hot?'#bc955c':'#00516b')+'">'+(x.hot?'!':'')+'</span><button class="m" type="button" data-k="notes" data-id="'+esc(x.id)+'"><span class="t">'+esc(x.title||String(x.text||'').split('\n')[0])+'</span><span class="s"><span class="chip '+s[0]+'">'+esc(s[1])+'</span>'+(x.hot?'<span class="chip hotc">重要</span>':'')+sampleChip(x)+'</span></button>'+mv('notes',x.id,i,N.length)+'</div>'}).join(''):'<div class="none-ed">還沒有公告，按「新增公告」開始。</div>';
 $('#lr').innerHTML=R.length?R.map((a,i)=>'<div class="row"><span class="sw" style="background-color:'+(a.on===false?'#6b7a80':'#003e52')+'">'+esc(okTime(a.time)?a.time:'--:--')+'</span><button class="m" type="button" data-k="alarms" data-id="'+esc(a.id)+'"><span class="t">'+esc(a.text||'提醒')+'</span><span class="s"><span class="chip '+(a.on===false?'off':'live')+'">'+(a.on===false?'停用':'啟用')+'</span>'+esc(daysTxt(a))+'・顯示 '+(Number(a.mins)||2)+' 分鐘</span></button>'+mv('alarms',a.id,i,R.length)+'</div>').join(''):'<div class="none-ed"><span>還沒有提醒。</span><button class="btn pri" id="al-def" type="button">加入 10:58 即將營業、21:58 即將打烊</button></div>'}
 
 function move(c,id,d){const L=[...S[c]].sort(byOrder),i=L.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];
@@ -468,7 +473,8 @@ function actForm(a){return '<div class="fld"><label for="f-title">標題</label>
 +'<div class="fld"><span class="lb">底色</span><div class="sws">'+COLORS.map(c=>'<label title="'+c[1]+'"><input type="radio" name="f-col" value="'+c[0]+'" aria-label="'+c[1]+'"'+(a.color===c[0]?' checked':'')+'><span style="background:'+c[2]+'"></span></label>').join('')+'</div></div>'
 +'<div class="fld"><span class="lb">圖片</span><div class="pv" id="f-pv">'+pv(a.img)+'</div><div class="btns"><button type="button" class="btn" id="f-pick">選擇圖片</button><button type="button" class="btn" id="f-noimg">移除圖片</button></div><input type="file" id="f-img" accept="image/*" hidden><p class="hint">直式、橫式圖片都會完整顯示。只放圖片、文字欄位都留空，就整張當海報；有填注意事項或其他文字時，圖片會放在旁邊。</p></div>'
 +'<label class="tog"><input type="checkbox" id="f-on"'+(a.on!==false?' checked':'')+'>在看板上顯示</label>'}
-function noteForm(x){return '<div class="fld"><label for="f-text">公告內容</label><textarea id="f-text" rows="4" maxlength="200">'+esc(x.text)+'</textarea></div>'
+function noteForm(x){return '<div class="fld"><label for="f-ntitle">標題</label><input type="text" id="f-ntitle" maxlength="30" placeholder="例如：店長推薦" value="'+esc(x.title||'')+'"></div>'
++'<div class="fld"><label for="f-text">說明（選填）</label><textarea id="f-text" rows="4" maxlength="200" placeholder="可以換行，一行寫一項">'+esc(x.text)+'</textarea></div>'
 +'<label class="tog"><input type="checkbox" id="f-hot"'+(x.hot?' checked':'')+'>標為重要（金色置頂）</label>'
 +'<div class="two" style="margin-top:10px"><div class="fld"><label for="f-from">開始顯示</label><input type="datetime-local" id="f-from" value="'+(okDT(x.from)?x.from:'')+'"></div><div class="fld"><label for="f-to">結束顯示</label><input type="datetime-local" id="f-to" value="'+(okDT(x.to)?x.to:'')+'"></div></div>'
 +'<p class="hint" style="margin:-6px 0 14px">留空代表馬上顯示、不會自動結束。例如設 12/25 12:00 開始，時間到才會出現在看板上。</p>'
@@ -480,7 +486,7 @@ function alarmForm(a){const d=adays(a);return '<div class="two"><div class="fld"
 +'<div class="fld"><span class="lb">哪幾天提醒</span><div class="days">'+WD.map(x=>'<label><input type="checkbox" name="f-day" value="'+x+'" aria-label="星期'+WK[x]+'"'+(d.includes(x)?' checked':'')+'><span>'+WK[x]+'</span></label>').join('')+'</div></div>'
 +'<label class="tog"><input type="checkbox" id="f-on"'+(a.on!==false?' checked':'')+'>啟用這個提醒</label>'}
 function blank(c){return c==='acts'?{id:uid(),title:'',tag:'',desc:'',rules:'',start:ymd(),end:'',color:'navy',on:true,img:'',skip:false,skipNote:''}
-:c==='notes'?{id:uid(),text:'',hot:false,from:'',to:'',on:true}:{id:uid(),time:'',text:'',note:'',days:ALL.slice(),mins:2,on:true}}
+:c==='notes'?{id:uid(),title:'',text:'',hot:false,from:'',to:'',on:true}:{id:uid(),time:'',text:'',note:'',days:ALL.slice(),mins:2,on:true}}
 function openForm(c,o){fk=c;orig=o||null;fNew=!o;fo=o?{...o}:blank(c);
 $('#fh').textContent=(fNew?'新增':'編輯')+NAMES[c];$('#fe').textContent='';$('#fdel').hidden=fNew;
 $('#fb').innerHTML=c==='acts'?actForm(fo):c==='notes'?noteForm(fo):alarmForm(fo);$('#fm').hidden=false;$('#ff').scrollTop=0}
@@ -500,8 +506,8 @@ if(fk==='acts'){const ch=document.querySelector('input[name="f-col"]:checked');
 o={...fo,title:v('#f-title'),tag:v('#f-tag'),desc:v('#f-desc'),rules:v('#f-rules'),start:$('#f-start').value,end:$('#f-end').value,color:ch?ch.value:'navy',on:$('#f-on').checked,skip:$('#f-skip').checked,skipNote:v('#f-skipn')};
 if(!o.title&&!okImg(o.img))return bad('請填標題，或放一張圖片');
 if(okDate(o.start)&&okDate(o.end)&&o.end<o.start)return bad('結束日期要在開始日期之後')}
-else if(fk==='notes'){o={...fo,text:v('#f-text'),hot:$('#f-hot').checked,from:$('#f-from').value.slice(0,16),to:$('#f-to').value.slice(0,16),on:$('#f-on').checked};
-if(!o.text)return bad('請輸入公告內容');
+else if(fk==='notes'){o={...fo,title:v('#f-ntitle'),text:v('#f-text'),hot:$('#f-hot').checked,from:$('#f-from').value.slice(0,16),to:$('#f-to').value.slice(0,16),on:$('#f-on').checked};
+if(!o.title&&!o.text)return bad('請輸入標題或說明');
 if(okDT(o.from)&&okDT(o.to)&&o.to<=o.from)return bad('結束時間要在開始時間之後')}
 else{const ds=[...document.querySelectorAll('input[name="f-day"]:checked')].map(x=>Number(x.value));
 o={...fo,time:$('#f-time').value.slice(0,5),mins:Number($('#f-mins').value)||2,text:v('#f-atext'),note:v('#f-anote'),days:ds,on:$('#f-on').checked};
@@ -509,7 +515,7 @@ if(!okTime(o.time))return bad('請設定提醒時間');if(!o.text)return bad('�
 delete o.sample;if(fNew)o.order=Math.max(0,...S[fk].map(x=>x.order||0))+1;
 const c=fk;closeForm();store.put(c,[o]).then(ok=>{if(ok)toast('已儲存')})});
 
-$('#fdel').onclick=()=>{const c=fk,o=orig;closeForm();if(!o)return;store.del(c,o.id).then(ok=>{if(ok)toast('已刪除「'+String(o.title||o.text||'海報').slice(0,14)+'」','復原',()=>store.put(c,[o]))})};
+$('#fdel').onclick=()=>{const c=fk,o=orig;closeForm();if(!o)return;store.del(c,o.id).then(ok=>{if(ok)toast('已刪除「'+String(o.title||o.text||o.tag||'圖片活動').slice(0,14)+'」','復原',()=>store.put(c,[o]))})};
 
 /* ---------- settings ---------- */
 function fillCfg(){$('#c-title').value=S.cfg.title||'';$('#c-sec').value=String(sec());if(!$('#c-sec').value)$('#c-sec').value='7';$('#c-sound').checked=S.cfg.sound!==false;$('#c-pin').value=LS.get(PINK)||'';
