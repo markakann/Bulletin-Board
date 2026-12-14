@@ -10,6 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="佈告欄">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -225,15 +228,15 @@ const sec=()=>Math.min(60,Math.max(3,Number(S.cfg.sec)||7));
 let mode='boot',db=null,loaded=false,edOpen=false;
 
 function sample(){return{cfg:{...DEF},acts:[
-{id:'s1',order:1,sample:true,on:true,color:'tea',tag:'冬季限定',title:'冬季熱飲上市',desc:'指定熱飲第二杯 8 折\n暖暖喝一整個冬天',start:addD(-13),end:addD(48),img:''},
-{id:'s2',order:2,sample:true,on:true,color:'gold',tag:'會員',title:'每週三會員日',desc:'出示會員條碼，大杯飲品折 10 元',start:'',end:'',img:''},
-{id:'s3',order:3,sample:true,on:true,color:'matcha',tag:'環保',title:'自備環保杯折 5 元',desc:'全品項適用，可與其他優惠併用',start:'',end:addD(10),img:''},
-{id:'s4',order:4,sample:true,on:true,color:'berry',tag:'節日活動',title:'聖誕交換禮物季',desc:'單筆兩杯以上送限量杯套，送完為止',start:addD(6),end:addD(11),img:''}],
+{id:'s1',order:1,sample:true,on:true,color:'tea',tag:'本期主推',title:'冬季熱飲上市',desc:'熱飲第二杯 8 折\n點餐時主動推薦，結帳記得按折扣鍵',start:addD(-13),end:addD(48),img:''},
+{id:'s2',order:2,sample:true,on:true,color:'gold',tag:'會員',title:'每週三會員日',desc:'大杯折 10 元，需出示會員條碼\n結帳前先問客人是不是會員',start:'',end:'',img:''},
+{id:'s3',order:3,sample:true,on:true,color:'berry',tag:'節日活動',title:'聖誕杯套加贈',desc:'單筆兩杯以上送一個杯套，送完為止\n杯套放在櫃檯下方第二格',start:addD(-2),end:addD(11),img:''},
+{id:'s4',order:4,sample:true,on:true,color:'matcha',tag:'常態',title:'自備環保杯折 5 元',desc:'可與其他優惠併用，結帳時按環保杯鍵',start:'',end:'',img:''}],
 notes:[
-{id:'n1',order:1,sample:true,hot:true,text:'平安夜營業時間調整為 10:00–20:00'},
-{id:'n2',order:2,sample:true,hot:false,text:'甜度冰量可依喜好調整，歡迎詢問店員'},
-{id:'n3',order:3,sample:true,hot:false,text:'外送訂單請至取餐區等候叫號'},
-{id:'n4',order:4,sample:true,hot:false,text:'店內提供免費 Wi-Fi，密碼請洽櫃檯'}]}}
+{id:'n1',order:1,sample:true,hot:true,text:'本週日閉店後盤點，晚班請預留 30 分鐘'},
+{id:'n2',order:2,sample:true,hot:false,text:'熱飲 SOP 已更新，上班前請先看過一次'},
+{id:'n3',order:3,sample:true,hot:false,text:'交班前檢查封口膜、杯套庫存，不足請寫在白板'},
+{id:'n4',order:4,sample:true,hot:false,text:'請假或換班，請至少提前 3 天告訴店長'}]}}
 
 function clean(d){
 S.cfg={...DEF,...(d&&d.cfg||{})};
@@ -425,6 +428,7 @@ db.doc('cfg/main').onSnapshot(s=>{S.cfg={...DEF,...(s.exists?s.data():{})};rende
 
 setStage('載入中…','');
 const cl=window.claude;
+if(!cl&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}
 if(cl&&typeof cl.use==='function'){const bt=setTimeout(startLocal,8000);
 cl.use('db').then(d=>{clearTimeout(bt);if(d){if(mode!=='db'){mode='boot';startDb(d)}}else startLocal()},()=>{clearTimeout(bt);startLocal()})}
 else startLocal();
