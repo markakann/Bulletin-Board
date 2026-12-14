@@ -187,7 +187,11 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 .box{border:1px solid var(--line);border-radius:14px;padding:6px 14px 2px;margin-bottom:14px}
 .exl{display:grid;gap:8px;margin-bottom:4px}
 .exrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto 44px;gap:8px;align-items:center}
-.exrow input[type=date],.exrow input[type=time]{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--sh2);color:var(--ink);font-size:16px}
+.tsel{display:flex;align-items:center;gap:4px}
+.tsel select{flex:1 1 0;width:auto;min-width:0;min-height:44px;padding:8px 6px;border:1px solid var(--line);border-radius:12px;background:var(--sh2);color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
+.tsel select:disabled{opacity:.4}
+.fld>input[type=date]+.tsel{margin-top:6px}
+.exrow input[type=date]{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--sh2);color:var(--ink);font-size:16px}
 .exrow input:disabled{opacity:.4}
 .exrow .tog{font-weight:500;gap:6px;white-space:nowrap}
 .x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sh2);color:var(--ink);font-size:20px;justify-self:end}
@@ -238,8 +242,11 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 <p class="hint" style="margin:0 0 14px">瀏覽器規定：看板開啟後要先點一下螢幕，才能播放聲音。</p>
 <div class="box">
 <label class="tog"><input type="checkbox" id="c-rest">營業時間外顯示休息畫面</label>
-<div class="two"><div class="fld"><label for="c-rfrom">休息開始</label><input type="time" id="c-rfrom"></div><div class="fld"><label for="c-rto">休息結束</label><input type="time" id="c-rto"></div></div>
-<p class="hint" style="margin:-6px 0 8px">休息時看板變成暗色大時鐘，位置每分鐘微移，避免螢幕烙印。可以跨過午夜，例如 22:30 到隔天 10:30。休息時輕觸螢幕可以查看看板 5 分鐘，提醒照常會跳出。</p>
+<div class="fld"><label for="c-rmode">休息時間怎麼決定</label><select id="c-rmode"><option value="alarm">跟著營業提醒（含例外日期）</option><option value="fixed">每天固定時間</option></select></div>
+<div id="c-ralarm"></div>
+<div id="c-rfixed" hidden></div>
+<p class="hint" id="c-rprev" style="margin:-4px 0 8px;font-weight:700"></p>
+<p class="hint" style="margin:0 0 8px">休息時看板變成暗色大時鐘，位置每分鐘微移，避免螢幕烙印。輕觸螢幕可以查看看板 5 分鐘，提醒照常會跳出。</p>
 <label class="tog"><input type="checkbox" id="c-rsleep">休息時讓螢幕自動關閉（依平板本身的自動鎖定時間）</label>
 </div>
 <div class="btns"><button class="btn pri" id="c-save" type="button">儲存設定</button><button class="btn" id="c-test" type="button">試聽提示音</button></div>
@@ -314,11 +321,17 @@ const gap=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const okImg=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+/* 24 小時制時間選單（不受裝置上午/下午格式影響） */
+const HRS=Array.from({length:24},(_,i)=>pad(i)),MINS=Array.from({length:60},(_,i)=>pad(i));
+function tsel(base,val,opt,cls,dis){const p=okTime(val)?val.split(':'):['',''],at=s=>(cls?'class="':'id="')+base+'-'+s+'"';
+const o=(list,v)=>(opt?'<option value="">--</option>':'')+list.map(x=>'<option'+(x===v?' selected':'')+'>'+x+'</option>').join('');
+return '<span class="tsel"><select '+at('h')+' aria-label="時"'+(dis?' disabled':'')+'>'+o(HRS,p[0])+'</select><b>:</b><select '+at('m')+' aria-label="分"'+(dis?' disabled':'')+'>'+o(MINS,p[1])+'</select></span>'}
+const rt=(h,m)=>h&&h.value?h.value+':'+(m&&m.value?m.value:'00'):'';
 const byOrder=(a,b)=>(a.order||0)-(b.order||0)||String(a.id).localeCompare(String(b.id));
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const KEY='bboard.v1',PINK='bboard.pin';
-const DEF={title:'佈告欄',sec:7,sound:true,rest:{on:true,from:'22:30',to:'10:30',sleep:false},tags:[{name:'本期主推',color:'tea'},{name:'總部活動',color:'berry'},{name:'會員',color:'gold'},{name:'新品',color:'orange'},{name:'常態',color:'matcha'}]};
+const DEF={title:'佈告欄',sec:7,sound:true,rest:{on:true,mode:'alarm',openId:'a1',closeId:'a2',before:30,after:30,from:'22:30',to:'10:30',sleep:false},tags:[{name:'本期主推',color:'tea'},{name:'總部活動',color:'berry'},{name:'會員',color:'gold'},{name:'新品',color:'orange'},{name:'常態',color:'matcha'}]};
 const S={cfg:{...DEF},acts:[],notes:[],alarms:[]};
 const sec=()=>Math.min(60,Math.max(3,Number(S.cfg.sec)||7));
 const tags=()=>(Array.isArray(S.cfg.tags)?S.cfg.tags:[]).filter(t=>t&&t.name);
@@ -452,13 +465,27 @@ function chime(force){if(!force&&S.cfg.sound===false)return;if(!ac)return;try{co
 let resting=false,peekUntil=0,rsMin='';
 const restCfg=()=>({...DEF.rest,...(S.cfg.rest||{})});
 const toMin=s=>{const p=s.split(':').map(Number);return p[0]*60+p[1]};
-function inRest(d){const r=restCfg();if(!r.on||!okTime(r.from)||!okTime(r.to)||r.from===r.to)return false;
-const m=d.getHours()*60+d.getMinutes(),f=toMin(r.from),t=toMin(r.to);return f<t?(m>=f&&m<t):(m>=f||m<t)}
+const fmtMin=v=>pad(Math.floor(v/60))+':'+pad(v%60);
+const pickAlarm=(id,kw)=>S.alarms.find(a=>a.id===id)||S.alarms.find(a=>String(a.text||'').includes(kw))||null;
+function effTime(a,d){if(!a||a.on===false)return null;const ex=exList(a).find(e=>e.date===ymd(d));if(ex){if(ex.off)return null;if(okTime(ex.time))return ex.time}
+return adays(a).includes(d.getDay())&&okTime(a.time)?a.time:null}
+/* 某一天「顯示看板」的時段（分鐘）：null＝無法判斷，不休息；closed＝整天休息 */
+function dayWin(r,d){if(r.mode==='fixed'){if(!okTime(r.from)||!okTime(r.to)||r.from===r.to)return null;return{s:toMin(r.to),e:toMin(r.from)}}
+const o=pickAlarm(r.openId,'營業'),c=pickAlarm(r.closeId,'打烊');if(!o||!c||o.on===false||c.on===false)return null;
+const ot=effTime(o,d);if(!ot)return{closed:true};const ct=effTime(c,d);
+return{s:Math.max(0,toMin(ot)-(Number(r.before)||0)),e:ct?Math.min(1440,toMin(ct)+(Number(r.after)||0)):1440}}
+function inRest(d){const r=restCfg();if(!r.on)return false;const w=dayWin(r,d);if(!w)return false;if(w.closed)return true;
+const m=d.getHours()*60+d.getMinutes();return !(w.s<w.e?(m>=w.s&&m<w.e):(m>=w.s||m<w.e))}
+function nextWake(r,d){const m=d.getHours()*60+d.getMinutes();for(let i=0;i<8;i++){const day=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i),w=dayWin(r,day);
+if(!w||w.closed||(i===0&&w.s<=m))continue;return i===0?fmtMin(w.s):i===1?'明天 '+fmtMin(w.s):md(ymd(day))+' '+fmtMin(w.s)}return''}
+function restPreview(r){if(!r.on)return'休息畫面已關閉。';const w=dayWin(r,new Date());
+if(!w)return r.mode==='fixed'?'請設定休息開始和結束時間（兩個不能一樣）。':'找不到啟用中的開店或打烊提醒，休息畫面不會出現。';
+if(w.closed)return'今天：開店提醒不響（公休或例外），整天顯示休息畫面。';return'今天：'+fmtMin(w.s)+' 到 '+fmtMin(w.e)+' 顯示看板，其他時間休息。'}
 function checkRest(d){const on=loaded&&!edOpen&&Date.now()>=peekUntil&&inRest(d),el=$('#rest');
 if(on!==resting){resting=on;el.hidden=!on;rsMin='';
 if(on){if(restCfg().sleep&&wl){wl.release().catch(()=>{});wl=null}}else{wake();lastKey='';renderStage()}}
 if(!on)return;const hm=pad(d.getHours())+':'+pad(d.getMinutes());$('#rs-t').textContent=hm;
-if(hm!==rsMin){rsMin=hm;$('#rs-d').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+WK[d.getDay()];$('#rs-h').textContent='休息中・'+restCfg().to+' 恢復看板';
+if(hm!==rsMin){rsMin=hm;$('#rs-d').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+WK[d.getDay()];const nw=nextWake(restCfg(),d);$('#rs-h').textContent='休息中'+(nw?'・'+nw+' 恢復看板':'');
 const x=Math.round(Math.random()*12-6),y=Math.round(Math.random()*12-6);$('#rs').style.transform='translate('+x+'vw,'+y+'vh)'}}
 $('#rest').addEventListener('click',()=>{peekUntil=Date.now()+5*60*1000;checkRest(new Date());toast('5 分鐘後回到休息畫面')});
 
@@ -544,10 +571,11 @@ function actForm(a){return '<div class="fld"><label for="f-title">標題</label>
 function noteForm(x){return '<div class="fld"><label for="f-ntitle">標題</label><input type="text" id="f-ntitle" maxlength="30" placeholder="例如：店長推薦" value="'+esc(x.title||'')+'"></div>'
 +'<div class="fld"><label for="f-text">說明（選填）</label><textarea id="f-text" rows="4" maxlength="200" placeholder="可以換行，一行寫一項">'+esc(x.text)+'</textarea></div>'
 +'<label class="tog"><input type="checkbox" id="f-hot"'+(x.hot?' checked':'')+'>標為重要（金色置頂）</label>'
-+'<div class="two" style="margin-top:10px"><div class="fld"><label for="f-from">開始顯示</label><input type="datetime-local" id="f-from" value="'+(okDT(x.from)?x.from:'')+'"></div><div class="fld"><label for="f-to">結束顯示</label><input type="datetime-local" id="f-to" value="'+(okDT(x.to)?x.to:'')+'"></div></div>'
-+'<p class="hint" style="margin:-6px 0 14px">留空代表馬上顯示、不會自動結束。例如設 12/25 12:00 開始，時間到才會出現在看板上。</p>'
++'<div class="two" style="margin-top:10px"><div class="fld"><label for="f-from-d">開始顯示</label><input type="date" id="f-from-d" value="'+(okDT(x.from)?x.from.slice(0,10):'')+'">'+tsel('f-from',okDT(x.from)?x.from.slice(11,16):'',true)+'</div>'
++'<div class="fld"><label for="f-to-d">結束顯示</label><input type="date" id="f-to-d" value="'+(okDT(x.to)?x.to.slice(0,10):'')+'">'+tsel('f-to',okDT(x.to)?x.to.slice(11,16):'',true)+'</div></div>'
++'<p class="hint" style="margin:-6px 0 14px">留空代表馬上顯示、不會自動結束。只選日期的話，開始算當天 00:00、結束算當天 23:59。例如設 12/25 12:00 開始，時間到才會出現在看板上。</p>'
 +'<label class="tog"><input type="checkbox" id="f-on"'+(x.on!==false?' checked':'')+'>啟用這則公告</label>'}
-function alarmForm(a){const d=adays(a);return '<div class="two"><div class="fld"><label for="f-time">提醒時間</label><input type="time" id="f-time" value="'+(okTime(a.time)?a.time:'')+'"></div>'
+function alarmForm(a){const d=adays(a);return '<div class="two"><div class="fld"><label for="f-time-h">提醒時間</label>'+tsel('f-time',a.time,true)+'</div>'
 +'<div class="fld"><label for="f-mins">畫面顯示多久</label><select id="f-mins">'+[1,2,3,5,10].map(m=>'<option value="'+m+'"'+((Number(a.mins)||2)===m?' selected':'')+'>'+m+' 分鐘</option>').join('')+'</select></div></div>'
 +'<div class="fld"><label for="f-atext">提醒文字</label><input type="text" id="f-atext" maxlength="16" placeholder="例如：即將營業" value="'+esc(a.text)+'"></div>'
 +'<div class="fld"><label for="f-anote">補充說明（選填）</label><input type="text" id="f-anote" maxlength="50" placeholder="例如：開燈、開音樂、確認零用金" value="'+esc(a.note||'')+'"></div>'
@@ -555,7 +583,7 @@ function alarmForm(a){const d=adays(a);return '<div class="two"><div class="fld"
 +'<div class="fld"><span class="lb">例外日期</span><p class="hint" style="margin:0 0 4px">特定日期改用別的提醒時間，或那天不提醒。例如 12/24 提早到 20:00 打烊，就把「即將打烊」在 12/24 設成 19:58；過年公休就勾「不提醒」。日期過了，存檔時會自動清掉。</p>'
 +'<div class="exl" id="f-exl">'+exList(a).filter(e=>e.date>=ymd()).map(exRow).join('')+'</div><div><button type="button" class="btn" id="f-exadd">新增例外日期</button></div></div>'
 +'<label class="tog"><input type="checkbox" id="f-on"'+(a.on!==false?' checked':'')+'>啟用這個提醒</label>'}
-function exRow(e){return '<div class="exrow"><input type="date" class="ex-d" aria-label="例外日期" value="'+(okDate(e.date)?e.date:'')+'"><input type="time" class="ex-t" aria-label="這天的提醒時間" value="'+(okTime(e.time)?e.time:'')+'"'+(e.off?' disabled':'')+'>'
+function exRow(e){return '<div class="exrow"><input type="date" class="ex-d" aria-label="例外日期" value="'+(okDate(e.date)?e.date:'')+'">'+tsel('ex-t',e.time,true,true,e.off)
 +'<label class="tog"><input type="checkbox" class="ex-off"'+(e.off?' checked':'')+'>不提醒</label><button type="button" class="x ex-del" aria-label="刪除這個例外">×</button></div>'}
 function blank(c){return c==='acts'?{id:uid(),title:'',tag:'',desc:'',rules:'',start:ymd(),end:'',color:'navy',on:true,img:'',skip:false,skipNote:''}
 :c==='notes'?{id:uid(),title:'',text:'',hot:false,from:'',to:'',on:true}:{id:uid(),time:'',text:'',note:'',days:ALL.slice(),mins:2,on:true,ex:[]}}
@@ -570,10 +598,10 @@ im.onload=()=>{let max=1600,q=.85,out='';for(let k=0;k<7;k++){const s=Math.min(1
 const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);out=cv.toDataURL('image/jpeg',q);if(out.length<450000)break;max=Math.round(max*.8);q=Math.max(.6,q-.05)}
 URL.revokeObjectURL(u);res(out)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
 $('#fb').addEventListener('click',e=>{if(e.target.id==='f-pick')$('#f-img').click();if(e.target.id==='f-noimg'){fo.img='';$('#f-pv').innerHTML=pv('')}
-if(e.target.id==='f-exadd'){$('#f-exl').insertAdjacentHTML('beforeend',exRow({date:'',time:($('#f-time').value||'').slice(0,5),off:false}));const r=$('#f-exl').lastElementChild;if(r)r.querySelector('.ex-d').focus()}
+if(e.target.id==='f-exadd'){$('#f-exl').insertAdjacentHTML('beforeend',exRow({date:'',time:rt($('#f-time-h'),$('#f-time-m')),off:false}));const r=$('#f-exl').lastElementChild;if(r)r.querySelector('.ex-d').focus()}
 const del=e.target.closest('.ex-del');if(del)del.closest('.exrow').remove()});
 $('#fb').addEventListener('change',async e=>{if(e.target.name==='f-tagsel'){$('#f-newbox').hidden=e.target.value!=='__new';$('#f-colbox').hidden=e.target.value!=='';if(e.target.value==='__new')$('#f-newtag').focus();return}
-if(e.target.classList.contains('ex-off')){e.target.closest('.exrow').querySelector('.ex-t').disabled=e.target.checked;return}
+if(e.target.classList.contains('ex-off')){e.target.closest('.exrow').querySelectorAll('.ex-t-h,.ex-t-m').forEach(s=>{s.disabled=e.target.checked});return}
 if(e.target.id!=='f-img')return;const f=e.target.files&&e.target.files[0];if(!f)return;$('#f-pv').textContent='處理中…';
 try{fo.img=await shrink(f);$('#f-pv').innerHTML=pv(fo.img);$('#fe').textContent=''}catch(err){$('#f-pv').innerHTML=pv(fo.img);$('#fe').textContent='這張圖片讀不了，換一張試試'}e.target.value=''});
 
@@ -586,16 +614,17 @@ if(tag&&!tagCol(tag))newTag={name:tag,color};
 o={...fo,title:v('#f-title'),tag,desc:v('#f-desc'),rules:v('#f-rules'),start:$('#f-start').value,end:$('#f-end').value,color,on:$('#f-on').checked,skip:$('#f-skip').checked,skipNote:v('#f-skipn')};
 if(!o.title&&!okImg(o.img))return bad('請填標題，或放一張圖片');
 if(okDate(o.start)&&okDate(o.end)&&o.end<o.start)return bad('結束日期要在開始日期之後')}
-else if(fk==='notes'){o={...fo,title:v('#f-ntitle'),text:v('#f-text'),hot:$('#f-hot').checked,from:$('#f-from').value.slice(0,16),to:$('#f-to').value.slice(0,16),on:$('#f-on').checked};
+else if(fk==='notes'){const dtv=(k,def)=>{const d=$('#'+k+'-d').value;return okDate(d)?d+'T'+(rt($('#'+k+'-h'),$('#'+k+'-m'))||def):''};
+o={...fo,title:v('#f-ntitle'),text:v('#f-text'),hot:$('#f-hot').checked,from:dtv('f-from','00:00'),to:dtv('f-to','23:59'),on:$('#f-on').checked};
 if(!o.title&&!o.text)return bad('請輸入標題或說明');
 if(okDT(o.from)&&okDT(o.to)&&o.to<=o.from)return bad('結束時間要在開始時間之後')}
 else{const ds=[...document.querySelectorAll('input[name="f-day"]:checked')].map(x=>Number(x.value));
 const exm={};let exBad='';
-document.querySelectorAll('#f-exl .exrow').forEach(r=>{const e={date:r.querySelector('.ex-d').value,time:(r.querySelector('.ex-t').value||'').slice(0,5),off:r.querySelector('.ex-off').checked};
+document.querySelectorAll('#f-exl .exrow').forEach(r=>{const e={date:r.querySelector('.ex-d').value,time:rt(r.querySelector('.ex-t-h'),r.querySelector('.ex-t-m')),off:r.querySelector('.ex-off').checked};
 if(!okDate(e.date)){if(e.time||e.off)exBad='例外日期請選日期，或按 × 刪掉那一列';return}
 if(!e.off&&!okTime(e.time)){exBad=md(e.date)+' 請設定提醒時間，或勾「不提醒」';return}
 if(e.off)e.time='';exm[e.date]=e});
-o={...fo,time:$('#f-time').value.slice(0,5),mins:Number($('#f-mins').value)||2,text:v('#f-atext'),note:v('#f-anote'),days:ds,on:$('#f-on').checked,
+o={...fo,time:rt($('#f-time-h'),$('#f-time-m')),mins:Number($('#f-mins').value)||2,text:v('#f-atext'),note:v('#f-anote'),days:ds,on:$('#f-on').checked,
 ex:Object.values(exm).filter(e=>e.date>=ymd()).sort((x,y)=>x.date<y.date?-1:1)};
 if(!okTime(o.time))return bad('請設定提醒時間');if(!o.text)return bad('請輸入提醒文字');if(!ds.length)return bad('至少選一天');if(exBad)return bad(exBad)}
 delete o.sample;if(fNew)o.order=Math.max(0,...S[fk].map(x=>x.order||0))+1;
@@ -614,11 +643,25 @@ if(seen.has(name)){toast('標籤名稱重複：'+name);return}seen.add(name);out
 store.cfg({tags:out}).then(ok=>{if(ok){toast('標籤已儲存');renderTags()}});
 const ch=S.acts.filter(a=>ren.some(p=>p[0]===a.tag)).map(a=>({...a,tag:ren.find(p=>p[0]===a.tag)[1]}));if(ch.length)store.put('acts',ch)};
 function fillCfg(){renderTags();$('#c-title').value=S.cfg.title||'';$('#c-sec').value=String(sec());if(!$('#c-sec').value)$('#c-sec').value='7';$('#c-sound').checked=S.cfg.sound!==false;$('#c-pin').value=LS.get(PINK)||'';
-const r=restCfg();$('#c-rest').checked=!!r.on;$('#c-rfrom').value=okTime(r.from)?r.from:'';$('#c-rto').value=okTime(r.to)?r.to:'';$('#c-rsleep').checked=!!r.sleep;
+renderRestBox(restCfg());
 $('#c-acct').hidden=!(fb&&user);if(fb&&user)$('#c-who').textContent='目前登入：'+(user.email||'');
 $('#c-mode').textContent=fb?'資料存在 Firebase：所有開這個網址的平板和手機會即時同步，只有登入的帳號能修改；暫時斷網時會先顯示最後一次的內容。':mode==='db'?'資料存在雲端：用同一個看板連結開啟的手機和平板會即時同步。':'還沒設定 Firebase，資料只存在這台裝置的瀏覽器裡。'}
-$('#c-save').onclick=()=>{const rest={on:$('#c-rest').checked,from:$('#c-rfrom').value.slice(0,5),to:$('#c-rto').value.slice(0,5),sleep:$('#c-rsleep').checked};
-if(rest.on&&(!okTime(rest.from)||!okTime(rest.to)||rest.from===rest.to)){toast('請設定休息開始和結束時間，兩個不能一樣');return}
+function renderRestBox(r){const A=[...S.alarms].sort(byOrder),o=pickAlarm(r.openId,'營業'),c=pickAlarm(r.closeId,'打烊');
+const opt=sel=>A.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===sel?' selected':'')+'>'+esc((a.text||'提醒')+'（'+(okTime(a.time)?a.time:'--:--')+'）')+'</option>').join('');
+const mins=(id,v)=>'<select id="'+id+'">'+[0,15,30,45,60,90,120].map(m=>'<option value="'+m+'"'+(m===v?' selected':'')+'>'+m+' 分鐘</option>').join('')+'</select>';
+$('#c-rest').checked=!!r.on;$('#c-rsleep').checked=!!r.sleep;$('#c-rmode').value=r.mode==='fixed'?'fixed':'alarm';
+$('#c-ralarm').innerHTML=A.length?'<div class="two"><div class="fld"><label for="c-ropen">開店提醒</label><select id="c-ropen">'+opt(o?o.id:'')+'</select></div><div class="fld"><label for="c-rclose">打烊提醒</label><select id="c-rclose">'+opt(c?c.id:'')+'</select></div></div>'
++'<div class="two"><div class="fld"><label for="c-rbefore">開店提醒前多久結束休息</label>'+mins('c-rbefore',Number(r.before)||0)+'</div><div class="fld"><label for="c-rafter">打烊提醒後多久開始休息</label>'+mins('c-rafter',Number(r.after)||0)+'</div></div>'
+:'<p class="hint" style="margin:0 0 12px">還沒有提醒，請先到「提醒」分頁加入「即將營業」和「即將打烊」。</p>';
+$('#c-rfixed').innerHTML='<div class="two"><div class="fld"><label for="c-rfrom-h">休息開始</label>'+tsel('c-rfrom',r.from,false)+'</div><div class="fld"><label for="c-rto-h">休息結束</label>'+tsel('c-rto',r.to,false)+'</div></div>';
+restUI()}
+function readRest(){const g=id=>$(id)?$(id).value:'';return{...restCfg(),on:$('#c-rest').checked,mode:$('#c-rmode').value,openId:g('#c-ropen'),closeId:g('#c-rclose'),before:Number(g('#c-rbefore'))||0,after:Number(g('#c-rafter'))||0,
+from:rt($('#c-rfrom-h'),$('#c-rfrom-m')),to:rt($('#c-rto-h'),$('#c-rto-m')),sleep:$('#c-rsleep').checked}}
+function restUI(){const f=$('#c-rmode').value==='fixed';$('#c-ralarm').hidden=f;$('#c-rfixed').hidden=!f;$('#c-rprev').textContent=restPreview(readRest())}
+$('#p-cfg').addEventListener('change',e=>{if(/^c-r/.test(e.target.id||''))restUI()});
+$('#c-save').onclick=()=>{const rest=readRest();
+if(rest.on&&rest.mode==='fixed'&&(!okTime(rest.from)||!okTime(rest.to)||rest.from===rest.to)){toast('請設定休息開始和結束時間，兩個不能一樣');return}
+if(rest.on&&rest.mode!=='fixed'&&(!rest.openId||!rest.closeId)){toast('請先選開店和打烊提醒');return}
 store.cfg({title:$('#c-title').value.trim()||'佈告欄',sec:+$('#c-sec').value||7,sound:$('#c-sound').checked,rest}).then(ok=>{if(ok)toast('設定已儲存')})};
 $('#c-test').onclick=()=>{unlockAudio();setTimeout(()=>chime(true),60)};
 $('#c-pins').onclick=()=>{const p=$('#c-pin').value.trim();if(p&&!/^\d{4,8}$/.test(p)){toast('密碼請用 4 到 8 位數字');return}let ok;
