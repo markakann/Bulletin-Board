@@ -125,9 +125,20 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 #al-t{font-size:clamp(72px,15vw,200px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 #al-x{font-size:clamp(40px,7.5vw,110px);font-weight:900;line-height:1.1}
 #al-n{margin:0;font-size:clamp(18px,2.4vw,30px);font-weight:500;max-width:32ch}
+#al-s{padding:4px 16px;border-radius:99px;background:#003e52;color:#fff;font-size:clamp(15px,1.8vw,22px);font-weight:700}
 #al-ok{min-height:56px;padding:0 36px;margin-top:8px;border:0;border-radius:16px;background:#003e52;color:#fff;font-size:20px;font-weight:700}
 </style>
-<div id="alarm" hidden role="alert"><div class="al"><div id="al-t"></div><div id="al-x"></div><p id="al-n"></p><button type="button" id="al-ok">知道了</button></div></div>
+<style>
+#rest{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:#000a10;color:#bc955c;cursor:pointer;user-select:none;-webkit-user-select:none}
+.rs{text-align:center;opacity:.62;transition:transform 2.5s ease}
+#rs-t{font-size:clamp(80px,18vw,240px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#rs-d{margin-top:10px;font-size:clamp(18px,2.6vw,34px);color:#8fa9b3}
+#rs-h{margin:14px 0 0;font-size:clamp(15px,1.6vw,20px);color:#6a8590}
+#rs-tap{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));margin:0;text-align:center;font-size:14px;color:#4a6670}
+</style>
+<div id="rest" hidden><div class="rs" id="rs"><div id="rs-t"></div><div id="rs-d"></div><p id="rs-h"></p></div><p id="rs-tap">輕觸螢幕可以查看看板 5 分鐘</p></div>
+
+<div id="alarm" hidden role="alert"><div class="al"><div id="al-s" hidden>今日特別時間</div><div id="al-t"></div><div id="al-x"></div><p id="al-n"></p><button type="button" id="al-ok">知道了</button></div></div>
 
 <style>
 #ed{position:fixed;inset:0;z-index:20;background:var(--sh2);color:var(--ink);display:grid;grid-template-rows:auto auto minmax(0,1fr)}
@@ -174,6 +185,23 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
 .tog input{flex:none;width:22px;height:22px;accent-color:var(--navy)}
 .box{border:1px solid var(--line);border-radius:14px;padding:6px 14px 2px;margin-bottom:14px}
+.exl{display:grid;gap:8px;margin-bottom:4px}
+.exrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto 44px;gap:8px;align-items:center}
+.exrow input[type=date],.exrow input[type=time]{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--sh2);color:var(--ink);font-size:16px}
+.exrow input:disabled{opacity:.4}
+.exrow .tog{font-weight:500;gap:6px;white-space:nowrap}
+.x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sh2);color:var(--ink);font-size:20px;justify-self:end}
+.tagpick{display:flex;flex-wrap:wrap;gap:8px}
+.tagpick label{position:relative}
+.tagpick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.tagpick span{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--sh2);font-weight:700}
+.tagpick i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+.tagpick input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}
+.tagpick input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.tagrow{display:grid;gap:10px;padding:10px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--sh)}
+.tagtop{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+.tagtop input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sh2);color:var(--ink);font-size:16px;font-weight:700}
+@media (max-width:480px){.exrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .ov{position:fixed;inset:0;z-index:30;background:rgba(0,22,30,.6);display:grid;place-items:center;padding:16px}
 .card{width:min(560px,100%);max-height:100%;overflow-y:auto;background:var(--sh);color:var(--ink);border-radius:22px;padding:20px 20px 0}
 .card h3{margin:0 0 14px;font-size:22px}
@@ -208,7 +236,17 @@ main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;m
 <div class="fld"><label for="c-sec">每則活動停留時間</label><select id="c-sec"><option value="5">5 秒</option><option value="7">7 秒</option><option value="10">10 秒</option><option value="15">15 秒</option><option value="20">20 秒</option></select></div>
 <label class="tog"><input type="checkbox" id="c-sound">提醒時播放提示音</label>
 <p class="hint" style="margin:0 0 14px">瀏覽器規定：看板開啟後要先點一下螢幕，才能播放聲音。</p>
+<div class="box">
+<label class="tog"><input type="checkbox" id="c-rest">營業時間外顯示休息畫面</label>
+<div class="two"><div class="fld"><label for="c-rfrom">休息開始</label><input type="time" id="c-rfrom"></div><div class="fld"><label for="c-rto">休息結束</label><input type="time" id="c-rto"></div></div>
+<p class="hint" style="margin:-6px 0 8px">休息時看板變成暗色大時鐘，位置每分鐘微移，避免螢幕烙印。可以跨過午夜，例如 22:30 到隔天 10:30。休息時輕觸螢幕可以查看看板 5 分鐘，提醒照常會跳出。</p>
+<label class="tog"><input type="checkbox" id="c-rsleep">休息時讓螢幕自動關閉（依平板本身的自動鎖定時間）</label>
+</div>
 <div class="btns"><button class="btn pri" id="c-save" type="button">儲存設定</button><button class="btn" id="c-test" type="button">試聽提示音</button></div>
+<h3>標籤與顏色</h3>
+<p class="hint" style="margin:0 0 10px">每個標籤一個底色，同標籤的活動顏色都一樣。改名稱會一起套用到用這個標籤的活動。</p>
+<div id="c-tags"></div>
+<div class="btns"><button class="btn" id="c-tagadd" type="button">新增標籤</button><button class="btn pri" id="c-tagsave" type="button">儲存標籤</button></div>
 <h3>這台裝置</h3>
 <div class="fld"><label for="c-pin">編輯密碼</label><input type="password" id="c-pin" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="留空表示不上鎖"><p class="hint">防止夥伴誤觸。設定後，連點標題要先輸入這組數字才能進入編輯；只存在這台裝置上。</p></div>
 <button class="btn" id="c-pins" type="button">儲存密碼</button>
@@ -260,7 +298,7 @@ const FB_VER='10.12.2';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const COLORS=[['navy','深藍','#00516b','#ffffff'],['gold','金','#bc955c','#1d1408'],['tea','紅茶','#7a3424','#ffffff'],['milk','奶茶','#e6d3b8','#2a1d10'],['matcha','抹茶','#4f6b35','#ffffff'],['berry','莓果','#8e2c4f','#ffffff']];
+const COLORS=[['navy','深藍','#00516b','#ffffff'],['sky','海鹽藍','#3a7ca5','#ffffff'],['slate','石墨','#3c4650','#ffffff'],['matcha','抹茶','#4f6b35','#ffffff'],['mint','薄荷','#8cc7b5','#10241e'],['lemon','檸檬','#e9c84a','#2a2208'],['gold','金','#bc955c','#1d1408'],['orange','柳橙','#d9772b','#1d1006'],['peach','蜜桃','#f2b8a2','#3a1a10'],['milk','奶茶','#e6d3b8','#2a1d10'],['tea','紅茶','#7a3424','#ffffff'],['berry','莓果','#8e2c4f','#ffffff'],['taro','芋頭紫','#6a4c93','#ffffff']];
 const col=k=>COLORS.find(c=>c[0]===k)||COLORS[0];
 const WK='日一二三四五六',WD=[1,2,3,4,5,6,0],ALL=[0,1,2,3,4,5,6];
 const pad=n=>String(n).padStart(2,'0');
@@ -280,14 +318,17 @@ const byOrder=(a,b)=>(a.order||0)-(b.order||0)||String(a.id).localeCompare(Strin
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const KEY='bboard.v1',PINK='bboard.pin';
-const DEF={title:'佈告欄',sec:7,sound:true};
+const DEF={title:'佈告欄',sec:7,sound:true,rest:{on:true,from:'22:30',to:'10:30',sleep:false},tags:[{name:'本期主推',color:'tea'},{name:'總部活動',color:'berry'},{name:'會員',color:'gold'},{name:'新品',color:'orange'},{name:'常態',color:'matcha'}]};
 const S={cfg:{...DEF},acts:[],notes:[],alarms:[]};
 const sec=()=>Math.min(60,Math.max(3,Number(S.cfg.sec)||7));
+const tags=()=>(Array.isArray(S.cfg.tags)?S.cfg.tags:[]).filter(t=>t&&t.name);
+const tagCol=n=>{const t=tags().find(x=>x.name===n);return t?t.color:''};
+const colOf=a=>col(tagCol(a.tag)||a.color);
 let mode='boot',db=null,loaded=false,edOpen=false,fb=false,auth=null,user=null;
 
 const DEF_ALARMS=()=>[
-{id:'a1',order:1,on:true,time:'10:58',text:'即將營業',note:'',days:ALL.slice(),mins:2},
-{id:'a2',order:2,on:true,time:'21:58',text:'即將打烊',note:'',days:ALL.slice(),mins:2}];
+{id:'a1',order:1,on:true,time:'10:58',text:'即將營業',note:'',days:ALL.slice(),mins:2,ex:[]},
+{id:'a2',order:2,on:true,time:'21:58',text:'即將打烊',note:'',days:ALL.slice(),mins:2,ex:[]}];
 
 function sample(){return{cfg:{...DEF},alarms:DEF_ALARMS(),acts:[
 {id:'s1',order:1,sample:true,on:true,color:'tea',tag:'本期主推',title:'冬季熱飲上市',desc:'熱飲第二杯 8 折\n點餐時主動推薦，結帳記得按折扣鍵',start:addD(-13),end:addD(48),img:'',skip:false,skipNote:''},
@@ -335,7 +376,7 @@ return '<svg viewBox="0 0 300 400" aria-hidden="true"><defs><linearGradient id="
 
 const skipText=a=>String(a.skipNote||'').trim()||'本店不適用';
 const ruleList=a=>String(a.rules||'').split('\n').map(s=>s.trim().replace(/^[・•\-*．.]\s*/,'')).filter(Boolean);
-function slide(a,i){const c=col(a.color),img=okImg(a.img)?a.img:'',rl=ruleList(a),poster=img&&!a.title&&!a.desc&&!rl.length,t=ymd();let dr='';
+function slide(a,i){const c=colOf(a),img=okImg(a.img)?a.img:'',rl=ruleList(a),poster=img&&!a.title&&!a.desc&&!rl.length,t=ymd();let dr='';
 if(okDate(a.start)&&okDate(a.end))dr='<span>'+md(a.start)+' – '+md(a.end)+'</span>';
 else if(okDate(a.end))dr='<span>即日起至 '+md(a.end)+'</span>';
 else if(okDate(a.start))dr='<span>'+md(a.start)+' 起</span>';
@@ -350,7 +391,7 @@ function msgSlide(h,p){return '<section class="sl" style="background:#00516b;col
 function setStage(h,p){lastKey='';n=0;cur=0;clearTimeout(tm);track.innerHTML=msgSlide(h,p);dots()}
 function active(){const t=ymd();return S.acts.filter(a=>a.on!==false&&(a.title||okImg(a.img))&&(!okDate(a.start)||a.start<=t)&&(!okDate(a.end)||t<=a.end)).sort(byOrder)}
 
-function renderStage(){const L=active(),k=ymd()+JSON.stringify(L);if(k===lastKey)return;lastKey=k;n=L.length;
+function renderStage(){const L=active(),k=ymd()+JSON.stringify(L)+JSON.stringify(tags());if(k===lastKey)return;lastKey=k;n=L.length;
 if(!n){cur=0;clearTimeout(tm);track.innerHTML=msgSlide('目前沒有進行中的活動','連點左上角標題 5 下，就能新增活動與公告。');dots();return}
 track.innerHTML=L.map(slide).join('');if(cur>=n)cur=0;track.scrollLeft=cur*track.clientWidth;dots(true);plan()}
 
@@ -359,7 +400,7 @@ if(!show){d.innerHTML='';return}
 if(d.children.length!==n)d.innerHTML=Array.from({length:n},(_,i)=>'<button class="dot" type="button" data-i="'+i+'" aria-label="第 '+(i+1)+' 則"><i></i></button>').join('');
 [...d.children].forEach((b,i)=>{const on=i===cur;if(on&&restart){b.classList.remove('on');void b.offsetWidth}b.classList.toggle('on',on);b.setAttribute('aria-current',on?'true':'false')})}
 
-function plan(){clearTimeout(tm);stage.classList.remove('paused');if(n<2)return;tm=setTimeout(()=>{if(edOpen||document.hidden){plan();return}go(cur+1)},sec()*1000)}
+function plan(){clearTimeout(tm);stage.classList.remove('paused');if(n<2)return;tm=setTimeout(()=>{if(edOpen||resting||document.hidden){plan();return}go(cur+1)},sec()*1000)}
 function hold(){if(n<2)return;clearTimeout(tm);stage.classList.add('paused');tm=setTimeout(()=>{dots(true);plan()},12000)}
 function go(i,user){if(!n)return;cur=(i+n)%n;track.scrollTo({left:cur*track.clientWidth,behavior:RM.matches?'auto':'smooth'});dots(true);if(user)hold();else plan()}
 
@@ -380,21 +421,25 @@ function renderNotes(){const k=nowKey(),L=S.notes.filter(x=>(x.title||x.text)&&n
 $('#hint').hidden=!(S.acts.some(x=>x.sample)||S.notes.some(x=>x.sample));
 if(key===nKey)return;nKey=key;$('#ncount').textContent=L.length?L.length+' 則':'';
 nl.innerHTML=L.length?L.map(x=>'<li'+(x.hot?' class="hot"':'')+'>'+(x.hot?'<b>重要</b>':'')+noteHtml(x)+'</li>').join(''):'<li class="none">目前沒有公告</li>'}
-setInterval(()=>{if(RM.matches||edOpen||document.hidden)return;const max=nl.scrollHeight-nl.clientHeight;if(max<4)return;const now=Date.now();if(now<nWait)return;
-if(nEnd){nl.scrollTop=0;nEnd=false;nWait=now+5000;return}nl.scrollTop=Math.min(max,nl.scrollTop+1);if(nl.scrollTop>=max-1){nEnd=true;nWait=now+5000}},45);
+setInterval(()=>{if(RM.matches||edOpen||resting||document.hidden)return;const max=nl.scrollHeight-nl.clientHeight;if(max<4)return;const now=Date.now();if(now<nWait)return;
+if(nEnd){nl.scrollTo({top:0,behavior:'smooth'});nEnd=false;nWait=now+6000;return}nl.scrollTop=Math.min(max,nl.scrollTop+1);if(nl.scrollTop>=max-1){nEnd=true;nWait=now+5000}},45);
 ['pointerdown','wheel','touchstart'].forEach(e=>nl.addEventListener(e,()=>{nWait=Date.now()+15000;nEnd=false},{passive:true}));
 
 /* ---------- clock reminders ---------- */
 let curAl='',ac=null;const dismissed=new Set(),fired=new Set();
 const adays=a=>Array.isArray(a.days)&&a.days.length?a.days.map(Number):ALL;
 function daysTxt(a){const d=adays(a);if(d.length===7)return'每天';const s=WD.filter(x=>d.includes(x));if(s.join()==='1,2,3,4,5')return'週一到週五';if(s.join()==='6,0')return'週六、日';return'週'+s.map(x=>WK[x]).join('、')}
+const exList=a=>(Array.isArray(a.ex)?a.ex:[]).filter(e=>e&&okDate(e.date));
 function checkAlarms(d){if(!loaded)return;const t=ymd(d),now=d.getHours()*60+d.getMinutes(),wd=d.getDay();let hit=null;
-for(const a of [...S.alarms].sort(byOrder)){if(a.on===false||!okTime(a.time)||!adays(a).includes(wd))continue;
-const p=a.time.split(':').map(Number),s0=p[0]*60+p[1],dur=Math.min(60,Math.max(1,Number(a.mins)||2));
-if(now>=s0&&now<s0+dur){const key=t+'|'+a.id+'|'+a.time;if(!dismissed.has(key))hit={a,key}}}
+for(const a of [...S.alarms].sort(byOrder)){if(a.on===false)continue;
+const ex=exList(a).find(e=>e.date===t);let time=a.time,special=false;
+if(ex){if(ex.off)continue;if(okTime(ex.time)){time=ex.time;special=true}}
+if(!okTime(time)||(!special&&!adays(a).includes(wd)))continue;
+const p=time.split(':').map(Number),s0=p[0]*60+p[1],dur=Math.min(60,Math.max(1,Number(a.mins)||2));
+if(now>=s0&&now<s0+dur){const key=t+'|'+a.id+'|'+time;if(!dismissed.has(key))hit={a,key,special}}}
 const box=$('#alarm');
 if(hit){$('#al-t').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
-if(curAl!==hit.key){curAl=hit.key;$('#al-x').textContent=hit.a.text||'提醒';$('#al-n').textContent=hit.a.note||'';$('#al-n').hidden=!hit.a.note;box.hidden=false;if(!fired.has(hit.key)){fired.add(hit.key);chime()}}}
+if(curAl!==hit.key){curAl=hit.key;$('#al-s').hidden=!hit.special;$('#al-x').textContent=hit.a.text||'提醒';$('#al-n').textContent=hit.a.note||'';$('#al-n').hidden=!hit.a.note;box.hidden=false;if(!fired.has(hit.key)){fired.add(hit.key);chime()}}}
 else if(curAl){curAl='';box.hidden=true}}
 function closeAlarm(){if(curAl)dismissed.add(curAl);curAl='';$('#alarm').hidden=true}
 $('#al-ok').onclick=closeAlarm;
@@ -402,6 +447,20 @@ function unlockAudio(){try{if(!ac){const A=window.AudioContext||window.webkitAud
 document.addEventListener('pointerdown',unlockAudio);
 function chime(force){if(!force&&S.cfg.sound===false)return;if(!ac)return;try{const t0=ac.currentTime+.05;
 [[880,0],[1175,.32],[880,.64],[1175,.96],[1568,1.28]].forEach(([f,dt0])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+dt0);g.gain.linearRampToValueAtTime(.35,t0+dt0+.02);g.gain.exponentialRampToValueAtTime(.001,t0+dt0+.6);o.connect(g);g.connect(ac.destination);o.start(t0+dt0);o.stop(t0+dt0+.65)})}catch(e){}}
+
+/* ---------- rest screen ---------- */
+let resting=false,peekUntil=0,rsMin='';
+const restCfg=()=>({...DEF.rest,...(S.cfg.rest||{})});
+const toMin=s=>{const p=s.split(':').map(Number);return p[0]*60+p[1]};
+function inRest(d){const r=restCfg();if(!r.on||!okTime(r.from)||!okTime(r.to)||r.from===r.to)return false;
+const m=d.getHours()*60+d.getMinutes(),f=toMin(r.from),t=toMin(r.to);return f<t?(m>=f&&m<t):(m>=f||m<t)}
+function checkRest(d){const on=loaded&&!edOpen&&Date.now()>=peekUntil&&inRest(d),el=$('#rest');
+if(on!==resting){resting=on;el.hidden=!on;rsMin='';
+if(on){if(restCfg().sleep&&wl){wl.release().catch(()=>{});wl=null}}else{wake();lastKey='';renderStage()}}
+if(!on)return;const hm=pad(d.getHours())+':'+pad(d.getMinutes());$('#rs-t').textContent=hm;
+if(hm!==rsMin){rsMin=hm;$('#rs-d').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+WK[d.getDay()];$('#rs-h').textContent='休息中・'+restCfg().to+' 恢復看板';
+const x=Math.round(Math.random()*12-6),y=Math.round(Math.random()*12-6);$('#rs').style.transform='translate('+x+'vw,'+y+'vh)'}}
+$('#rest').addEventListener('click',()=>{peekUntil=Date.now()+5*60*1000;checkRest(new Date());toast('5 分鐘後回到休息畫面')});
 
 /* ---------- render ---------- */
 function render(){$('#ttl').textContent=S.cfg.title||'佈告欄';document.documentElement.style.setProperty('--sec',sec()+'s');if(!loaded)return;renderStage();renderNotes();if(edOpen)renderEd()}
@@ -411,12 +470,11 @@ let today=ymd(),lastMin='';
 function clock(){const d=new Date();$('#clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());$('#date').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+WK[d.getDay()];
 const t=ymd(d);if(t!==today){today=t;if(loaded)renderStage()}
 const k=nowKey(d);if(k!==lastMin){lastMin=k;if(loaded)renderNotes();if(edOpen)renderEd()}
-checkAlarms(d)}
-clock();setInterval(clock,1000);
+checkAlarms(d);checkRest(d)}
 
 /* ---------- fullscreen + keep screen on ---------- */
 let wl=null;
-async function wake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+async function wake(){try{if(resting&&restCfg().sleep)return;if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 document.addEventListener('pointerdown',wake,{once:true});
 $('#fs').onclick=async()=>{const el=document.documentElement;try{if(document.fullscreenElement||document.webkitFullscreenElement){await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)throw 0;await f.call(el)}}catch(e){toast('這裡無法切換全螢幕，可用瀏覽器「加入主畫面」後開啟')}wake()};
@@ -438,18 +496,20 @@ finally{$('#lgo').disabled=false}});
 function openEd(){if(!loaded){toast('資料還在載入，請稍候');return}edOpen=true;$('#ed').hidden=false;renderEd();fillCfg()}
 function closeEd(){edOpen=false;$('#ed').hidden=true;dots(true);plan()}
 $('#edx').onclick=closeEd;
-document.querySelectorAll('.tabs button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));['acts','notes','alarms','cfg'].forEach(t=>{$('#p-'+t).hidden=t!==b.dataset.t})}});
+document.querySelectorAll('.tabs button').forEach(b=>{b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));['acts','notes','alarms','cfg'].forEach(t=>{$('#p-'+t).hidden=t!==b.dataset.t});if(b.dataset.t==='cfg')fillCfg()}});
 
 function actStatus(a){const t=ymd();if(a.on===false)return['off','已隱藏'];if(okDate(a.start)&&t<a.start)return['soon','未開始'];if(okDate(a.end)&&t>a.end)return['end','已結束'];return['live','播放中']}
 function range(a){const s=okDate(a.start),e=okDate(a.end);return s&&e?md(a.start)+' – '+md(a.end):e?'至 '+md(a.end):s?md(a.start)+' 起':'不限日期'}
 function noteStatus(x){const k=nowKey();if(x.on===false)return['off','已隱藏'];if(okDT(x.from)&&k<x.from)return['soon','排程 '+dt(x.from)+' 出現'];if(okDT(x.to)&&k>=x.to)return['end','已結束'];return['live',okDT(x.to)?'顯示到 '+dt(x.to):'顯示中']}
 function mv(c,id,i,len){return '<span class="mv"><button type="button" data-mv="'+c+'" data-id="'+esc(id)+'" data-d="-1" aria-label="往前"'+(i?'':' disabled')+'>↑</button><button type="button" data-mv="'+c+'" data-id="'+esc(id)+'" data-d="1" aria-label="往後"'+(i<len-1?'':' disabled')+'>↓</button></span>'}
+function exTxt(a){const up=exList(a).filter(e=>e.date>=ymd()).sort((x,y)=>x.date<y.date?-1:1);if(!up.length)return'';
+const e=up[0];return '・例外 '+md(e.date)+' '+(e.off?'不提醒':e.time)+(up.length>1?' 等 '+up.length+' 天':'')}
 const sampleChip=x=>x.sample?'<span class="chip off">範例</span>':'';
 function renderEd(){const A=[...S.acts].sort(byOrder),N=[...S.notes].sort(byOrder),R=[...S.alarms].sort(byOrder);
-$('#la').innerHTML=A.length?A.map((a,i)=>{const s=actStatus(a),c=col(a.color),im=okImg(a.img)?';background-image:url('+a.img+')':'';
+$('#la').innerHTML=A.length?A.map((a,i)=>{const s=actStatus(a),c=colOf(a),im=okImg(a.img)?';background-image:url('+a.img+')':'';
 return '<div class="row"><span class="sw" style="background-color:'+c[2]+im+'"></span><button class="m" type="button" data-k="acts" data-id="'+esc(a.id)+'"><span class="t">'+esc(a.title||a.tag||'圖片活動')+'</span><span class="s"><span class="chip '+s[0]+'">'+s[1]+'</span>'+(a.skip?'<span class="chip warn">'+esc(skipText(a))+'</span>':'')+sampleChip(a)+esc(range(a))+'</span></button>'+mv('acts',a.id,i,A.length)+'</div>'}).join(''):'<div class="none-ed">還沒有活動，按「新增活動」開始。</div>';
 $('#ln').innerHTML=N.length?N.map((x,i)=>{const s=noteStatus(x);return '<div class="row"><span class="sw" style="background-color:'+(x.hot?'#bc955c':'#00516b')+'">'+(x.hot?'!':'')+'</span><button class="m" type="button" data-k="notes" data-id="'+esc(x.id)+'"><span class="t">'+esc(x.title||String(x.text||'').split('\n')[0])+'</span><span class="s"><span class="chip '+s[0]+'">'+esc(s[1])+'</span>'+(x.hot?'<span class="chip hotc">重要</span>':'')+sampleChip(x)+'</span></button>'+mv('notes',x.id,i,N.length)+'</div>'}).join(''):'<div class="none-ed">還沒有公告，按「新增公告」開始。</div>';
-$('#lr').innerHTML=R.length?R.map((a,i)=>'<div class="row"><span class="sw" style="background-color:'+(a.on===false?'#6b7a80':'#003e52')+'">'+esc(okTime(a.time)?a.time:'--:--')+'</span><button class="m" type="button" data-k="alarms" data-id="'+esc(a.id)+'"><span class="t">'+esc(a.text||'提醒')+'</span><span class="s"><span class="chip '+(a.on===false?'off':'live')+'">'+(a.on===false?'停用':'啟用')+'</span>'+esc(daysTxt(a))+'・顯示 '+(Number(a.mins)||2)+' 分鐘</span></button>'+mv('alarms',a.id,i,R.length)+'</div>').join(''):'<div class="none-ed"><span>還沒有提醒。</span><button class="btn pri" id="al-def" type="button">加入 10:58 即將營業、21:58 即將打烊</button></div>'}
+$('#lr').innerHTML=R.length?R.map((a,i)=>'<div class="row"><span class="sw" style="background-color:'+(a.on===false?'#6b7a80':'#003e52')+'">'+esc(okTime(a.time)?a.time:'--:--')+'</span><button class="m" type="button" data-k="alarms" data-id="'+esc(a.id)+'"><span class="t">'+esc(a.text||'提醒')+'</span><span class="s"><span class="chip '+(a.on===false?'off':'live')+'">'+(a.on===false?'停用':'啟用')+'</span>'+esc(daysTxt(a))+'・顯示 '+(Number(a.mins)||2)+' 分鐘'+esc(exTxt(a))+'</span></button>'+mv('alarms',a.id,i,R.length)+'</div>').join(''):'<div class="none-ed"><span>還沒有提醒。</span><button class="btn pri" id="al-def" type="button">加入 10:58 即將營業、21:58 即將打烊</button></div>'}
 
 function move(c,id,d){const L=[...S[c]].sort(byOrder),i=L.findIndex(x=>x.id===id),j=i+d;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];
 const ch=[];L.forEach((x,k)=>{if(x.order!==k+1)ch.push({...x,order:k+1})});if(ch.length)store.put(c,ch)}
@@ -462,15 +522,23 @@ const o=e.target.closest('.m');if(o){const c=o.dataset.k,x=S[c].find(y=>y.id===o
 let fk='',fo=null,orig=null,fNew=false;
 const pv=s=>okImg(s)?'<img src="'+s+'" alt="活動圖片預覽">':'尚未放圖片';
 const NAMES={acts:'活動',notes:'公告',alarms:'提醒'};
+function swatches(name,sel){return '<div class="sws">'+COLORS.map(c=>'<label title="'+c[1]+'"><input type="radio" name="'+name+'" value="'+c[0]+'" aria-label="'+c[1]+'"'+(sel===c[0]?' checked':'')+'><span style="background:'+c[2]+'"></span></label>').join('')+'</div>'}
+function tagPick(a){const T=tags().slice(),cur=a.tag||'';if(cur&&!T.some(t=>t.name===cur))T.push({name:cur,color:a.color||'navy'});
+return '<div class="fld"><span class="lb">標籤（決定底色）</span><div class="tagpick">'
++T.map(t=>'<label><input type="radio" name="f-tagsel" value="'+esc(t.name)+'"'+(t.name===cur?' checked':'')+'><span><i style="background:'+col(t.color)[2]+'"></i>'+esc(t.name)+'</span></label>').join('')
++'<label><input type="radio" name="f-tagsel" value=""'+(cur?'':' checked')+'><span>不加標籤</span></label>'
++'<label><input type="radio" name="f-tagsel" value="__new"><span>＋ 新增標籤</span></label></div>'
++'<p class="hint">同一個標籤的活動用同一個底色，到「設定 → 標籤與顏色」可以改。</p></div>'
++'<div class="box" id="f-newbox" hidden><div class="fld" style="margin-top:8px"><label for="f-newtag">新標籤名稱</label><input type="text" id="f-newtag" maxlength="12" placeholder="例如：節日活動"></div><div class="fld"><span class="lb">這個標籤的底色</span>'+swatches('f-newcol','navy')+'</div></div>'
++'<div class="fld" id="f-colbox"'+(cur?' hidden':'')+'><span class="lb">底色</span>'+swatches('f-col',a.color||'navy')+'</div>'}
 function actForm(a){return '<div class="fld"><label for="f-title">標題</label><input type="text" id="f-title" maxlength="40" placeholder="例如：冬季熱飲上市" value="'+esc(a.title)+'"></div>'
-+'<div class="fld"><label for="f-tag">小標籤</label><input type="text" id="f-tag" maxlength="12" placeholder="例如：本期主推、總部活動" value="'+esc(a.tag)+'"></div>'
++tagPick(a)
 +'<div class="fld"><label for="f-desc">說明</label><textarea id="f-desc" rows="3" maxlength="120">'+esc(a.desc)+'</textarea></div>'
 +'<div class="fld"><label for="f-rules">注意事項（一行一點）</label><textarea id="f-rules" rows="4" maxlength="300" placeholder="例如：&#10;限大杯&#10;僅限門市現場&#10;不適用線上點、電話與外送平台">'+esc(a.rules||'')+'</textarea></div>'
 +'<div class="two"><div class="fld"><label for="f-start">開始日期</label><input type="date" id="f-start" value="'+(okDate(a.start)?a.start:'')+'"></div><div class="fld"><label for="f-end">結束日期</label><input type="date" id="f-end" value="'+(okDate(a.end)?a.end:'')+'"></div></div>'
 +'<p class="hint" style="margin:-6px 0 14px">日期留空代表不限。還沒開始的活動會在當天自動上架，過了結束日自動下架。</p>'
 +'<div class="box"><label class="tog"><input type="checkbox" id="f-skip"'+(a.skip?' checked':'')+'>本店不配合（看板顯示紅色不適用標示）</label>'
 +'<div class="fld"><label for="f-skipn">標示文字（留空就顯示「本店不適用」）</label><input type="text" id="f-skipn" maxlength="20" placeholder="例如：百貨門市不適用" value="'+esc(a.skipNote||'')+'"></div></div>'
-+'<div class="fld"><span class="lb">底色</span><div class="sws">'+COLORS.map(c=>'<label title="'+c[1]+'"><input type="radio" name="f-col" value="'+c[0]+'" aria-label="'+c[1]+'"'+(a.color===c[0]?' checked':'')+'><span style="background:'+c[2]+'"></span></label>').join('')+'</div></div>'
 +'<div class="fld"><span class="lb">圖片</span><div class="pv" id="f-pv">'+pv(a.img)+'</div><div class="btns"><button type="button" class="btn" id="f-pick">選擇圖片</button><button type="button" class="btn" id="f-noimg">移除圖片</button></div><input type="file" id="f-img" accept="image/*" hidden><p class="hint">直式、橫式圖片都會完整顯示。只放圖片、文字欄位都留空，就整張當海報；有填注意事項或其他文字時，圖片會放在旁邊。</p></div>'
 +'<label class="tog"><input type="checkbox" id="f-on"'+(a.on!==false?' checked':'')+'>在看板上顯示</label>'}
 function noteForm(x){return '<div class="fld"><label for="f-ntitle">標題</label><input type="text" id="f-ntitle" maxlength="30" placeholder="例如：店長推薦" value="'+esc(x.title||'')+'"></div>'
@@ -484,9 +552,13 @@ function alarmForm(a){const d=adays(a);return '<div class="two"><div class="fld"
 +'<div class="fld"><label for="f-atext">提醒文字</label><input type="text" id="f-atext" maxlength="16" placeholder="例如：即將營業" value="'+esc(a.text)+'"></div>'
 +'<div class="fld"><label for="f-anote">補充說明（選填）</label><input type="text" id="f-anote" maxlength="50" placeholder="例如：開燈、開音樂、確認零用金" value="'+esc(a.note||'')+'"></div>'
 +'<div class="fld"><span class="lb">哪幾天提醒</span><div class="days">'+WD.map(x=>'<label><input type="checkbox" name="f-day" value="'+x+'" aria-label="星期'+WK[x]+'"'+(d.includes(x)?' checked':'')+'><span>'+WK[x]+'</span></label>').join('')+'</div></div>'
++'<div class="fld"><span class="lb">例外日期</span><p class="hint" style="margin:0 0 4px">特定日期改用別的提醒時間，或那天不提醒。例如 12/24 提早到 20:00 打烊，就把「即將打烊」在 12/24 設成 19:58；過年公休就勾「不提醒」。日期過了，存檔時會自動清掉。</p>'
++'<div class="exl" id="f-exl">'+exList(a).filter(e=>e.date>=ymd()).map(exRow).join('')+'</div><div><button type="button" class="btn" id="f-exadd">新增例外日期</button></div></div>'
 +'<label class="tog"><input type="checkbox" id="f-on"'+(a.on!==false?' checked':'')+'>啟用這個提醒</label>'}
+function exRow(e){return '<div class="exrow"><input type="date" class="ex-d" aria-label="例外日期" value="'+(okDate(e.date)?e.date:'')+'"><input type="time" class="ex-t" aria-label="這天的提醒時間" value="'+(okTime(e.time)?e.time:'')+'"'+(e.off?' disabled':'')+'>'
++'<label class="tog"><input type="checkbox" class="ex-off"'+(e.off?' checked':'')+'>不提醒</label><button type="button" class="x ex-del" aria-label="刪除這個例外">×</button></div>'}
 function blank(c){return c==='acts'?{id:uid(),title:'',tag:'',desc:'',rules:'',start:ymd(),end:'',color:'navy',on:true,img:'',skip:false,skipNote:''}
-:c==='notes'?{id:uid(),title:'',text:'',hot:false,from:'',to:'',on:true}:{id:uid(),time:'',text:'',note:'',days:ALL.slice(),mins:2,on:true}}
+:c==='notes'?{id:uid(),title:'',text:'',hot:false,from:'',to:'',on:true}:{id:uid(),time:'',text:'',note:'',days:ALL.slice(),mins:2,on:true,ex:[]}}
 function openForm(c,o){fk=c;orig=o||null;fNew=!o;fo=o?{...o}:blank(c);
 $('#fh').textContent=(fNew?'新增':'編輯')+NAMES[c];$('#fe').textContent='';$('#fdel').hidden=fNew;
 $('#fb').innerHTML=c==='acts'?actForm(fo):c==='notes'?noteForm(fo):alarmForm(fo);$('#fm').hidden=false;$('#ff').scrollTop=0}
@@ -497,31 +569,57 @@ function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL
 im.onload=()=>{let max=1600,q=.85,out='';for(let k=0;k<7;k++){const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.naturalWidth*s));cv.height=Math.max(1,Math.round(im.naturalHeight*s));
 const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);out=cv.toDataURL('image/jpeg',q);if(out.length<450000)break;max=Math.round(max*.8);q=Math.max(.6,q-.05)}
 URL.revokeObjectURL(u);res(out)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
-$('#fb').addEventListener('click',e=>{if(e.target.id==='f-pick')$('#f-img').click();if(e.target.id==='f-noimg'){fo.img='';$('#f-pv').innerHTML=pv('')}});
-$('#fb').addEventListener('change',async e=>{if(e.target.id!=='f-img')return;const f=e.target.files&&e.target.files[0];if(!f)return;$('#f-pv').textContent='處理中…';
+$('#fb').addEventListener('click',e=>{if(e.target.id==='f-pick')$('#f-img').click();if(e.target.id==='f-noimg'){fo.img='';$('#f-pv').innerHTML=pv('')}
+if(e.target.id==='f-exadd'){$('#f-exl').insertAdjacentHTML('beforeend',exRow({date:'',time:($('#f-time').value||'').slice(0,5),off:false}));const r=$('#f-exl').lastElementChild;if(r)r.querySelector('.ex-d').focus()}
+const del=e.target.closest('.ex-del');if(del)del.closest('.exrow').remove()});
+$('#fb').addEventListener('change',async e=>{if(e.target.name==='f-tagsel'){$('#f-newbox').hidden=e.target.value!=='__new';$('#f-colbox').hidden=e.target.value!=='';if(e.target.value==='__new')$('#f-newtag').focus();return}
+if(e.target.classList.contains('ex-off')){e.target.closest('.exrow').querySelector('.ex-t').disabled=e.target.checked;return}
+if(e.target.id!=='f-img')return;const f=e.target.files&&e.target.files[0];if(!f)return;$('#f-pv').textContent='處理中…';
 try{fo.img=await shrink(f);$('#f-pv').innerHTML=pv(fo.img);$('#fe').textContent=''}catch(err){$('#f-pv').innerHTML=pv(fo.img);$('#fe').textContent='這張圖片讀不了，換一張試試'}e.target.value=''});
 
-$('#ff').addEventListener('submit',e=>{e.preventDefault();const v=id=>($(id).value||'').trim(),bad=m=>{$('#fe').textContent=m};let o;
-if(fk==='acts'){const ch=document.querySelector('input[name="f-col"]:checked');
-o={...fo,title:v('#f-title'),tag:v('#f-tag'),desc:v('#f-desc'),rules:v('#f-rules'),start:$('#f-start').value,end:$('#f-end').value,color:ch?ch.value:'navy',on:$('#f-on').checked,skip:$('#f-skip').checked,skipNote:v('#f-skipn')};
+$('#ff').addEventListener('submit',e=>{e.preventDefault();const v=id=>($(id).value||'').trim(),bad=m=>{$('#fe').textContent=m};let o,newTag=null;
+if(fk==='acts'){const pick=n=>(document.querySelector('input[name="'+n+'"]:checked')||{value:''}).value,sel=pick('f-tagsel');let tag='',color='navy';
+if(sel==='__new'){tag=v('#f-newtag');if(!tag)return bad('請輸入新標籤名稱');color=tagCol(tag)||pick('f-newcol')||'navy'}
+else if(sel){tag=sel;color=tagCol(tag)||fo.color||'navy'}
+else color=pick('f-col')||'navy';
+if(tag&&!tagCol(tag))newTag={name:tag,color};
+o={...fo,title:v('#f-title'),tag,desc:v('#f-desc'),rules:v('#f-rules'),start:$('#f-start').value,end:$('#f-end').value,color,on:$('#f-on').checked,skip:$('#f-skip').checked,skipNote:v('#f-skipn')};
 if(!o.title&&!okImg(o.img))return bad('請填標題，或放一張圖片');
 if(okDate(o.start)&&okDate(o.end)&&o.end<o.start)return bad('結束日期要在開始日期之後')}
 else if(fk==='notes'){o={...fo,title:v('#f-ntitle'),text:v('#f-text'),hot:$('#f-hot').checked,from:$('#f-from').value.slice(0,16),to:$('#f-to').value.slice(0,16),on:$('#f-on').checked};
 if(!o.title&&!o.text)return bad('請輸入標題或說明');
 if(okDT(o.from)&&okDT(o.to)&&o.to<=o.from)return bad('結束時間要在開始時間之後')}
 else{const ds=[...document.querySelectorAll('input[name="f-day"]:checked')].map(x=>Number(x.value));
-o={...fo,time:$('#f-time').value.slice(0,5),mins:Number($('#f-mins').value)||2,text:v('#f-atext'),note:v('#f-anote'),days:ds,on:$('#f-on').checked};
-if(!okTime(o.time))return bad('請設定提醒時間');if(!o.text)return bad('請輸入提醒文字');if(!ds.length)return bad('至少選一天')}
+const exm={};let exBad='';
+document.querySelectorAll('#f-exl .exrow').forEach(r=>{const e={date:r.querySelector('.ex-d').value,time:(r.querySelector('.ex-t').value||'').slice(0,5),off:r.querySelector('.ex-off').checked};
+if(!okDate(e.date)){if(e.time||e.off)exBad='例外日期請選日期，或按 × 刪掉那一列';return}
+if(!e.off&&!okTime(e.time)){exBad=md(e.date)+' 請設定提醒時間，或勾「不提醒」';return}
+if(e.off)e.time='';exm[e.date]=e});
+o={...fo,time:$('#f-time').value.slice(0,5),mins:Number($('#f-mins').value)||2,text:v('#f-atext'),note:v('#f-anote'),days:ds,on:$('#f-on').checked,
+ex:Object.values(exm).filter(e=>e.date>=ymd()).sort((x,y)=>x.date<y.date?-1:1)};
+if(!okTime(o.time))return bad('請設定提醒時間');if(!o.text)return bad('請輸入提醒文字');if(!ds.length)return bad('至少選一天');if(exBad)return bad(exBad)}
 delete o.sample;if(fNew)o.order=Math.max(0,...S[fk].map(x=>x.order||0))+1;
-const c=fk;closeForm();store.put(c,[o]).then(ok=>{if(ok)toast('已儲存')})});
+const c=fk;closeForm();if(newTag)store.cfg({tags:[...tags(),newTag]});store.put(c,[o]).then(ok=>{if(ok)toast('已儲存')})});
 
 $('#fdel').onclick=()=>{const c=fk,o=orig;closeForm();if(!o)return;store.del(c,o.id).then(ok=>{if(ok)toast('已刪除「'+String(o.title||o.text||o.tag||'圖片活動').slice(0,14)+'」','復原',()=>store.put(c,[o]))})};
 
 /* ---------- settings ---------- */
-function fillCfg(){$('#c-title').value=S.cfg.title||'';$('#c-sec').value=String(sec());if(!$('#c-sec').value)$('#c-sec').value='7';$('#c-sound').checked=S.cfg.sound!==false;$('#c-pin').value=LS.get(PINK)||'';
+function tagRow(t){return '<div class="tagrow" data-old="'+esc(t.name)+'"><div class="tagtop"><input type="text" class="tg-n" maxlength="12" aria-label="標籤名稱" placeholder="標籤名稱" value="'+esc(t.name)+'"><button type="button" class="x tg-del" aria-label="刪除標籤">×</button></div>'+swatches('tg-'+uid(),t.color||'navy')+'</div>'}
+function renderTags(){$('#c-tags').innerHTML=tags().map(tagRow).join('')}
+$('#c-tagadd').onclick=()=>{$('#c-tags').insertAdjacentHTML('beforeend',tagRow({name:'',color:'navy'}));const r=$('#c-tags').lastElementChild;if(r)r.querySelector('.tg-n').focus()};
+$('#c-tags').addEventListener('click',e=>{const d=e.target.closest('.tg-del');if(d)d.closest('.tagrow').remove()});
+$('#c-tagsave').onclick=()=>{const out=[],ren=[],seen=new Set();
+for(const r of document.querySelectorAll('#c-tags .tagrow')){const name=r.querySelector('.tg-n').value.trim(),c=r.querySelector('input[type=radio]:checked');if(!name)continue;
+if(seen.has(name)){toast('標籤名稱重複：'+name);return}seen.add(name);out.push({name,color:c?c.value:'navy'});const old=r.dataset.old;if(old&&old!==name)ren.push([old,name])}
+store.cfg({tags:out}).then(ok=>{if(ok){toast('標籤已儲存');renderTags()}});
+const ch=S.acts.filter(a=>ren.some(p=>p[0]===a.tag)).map(a=>({...a,tag:ren.find(p=>p[0]===a.tag)[1]}));if(ch.length)store.put('acts',ch)};
+function fillCfg(){renderTags();$('#c-title').value=S.cfg.title||'';$('#c-sec').value=String(sec());if(!$('#c-sec').value)$('#c-sec').value='7';$('#c-sound').checked=S.cfg.sound!==false;$('#c-pin').value=LS.get(PINK)||'';
+const r=restCfg();$('#c-rest').checked=!!r.on;$('#c-rfrom').value=okTime(r.from)?r.from:'';$('#c-rto').value=okTime(r.to)?r.to:'';$('#c-rsleep').checked=!!r.sleep;
 $('#c-acct').hidden=!(fb&&user);if(fb&&user)$('#c-who').textContent='目前登入：'+(user.email||'');
 $('#c-mode').textContent=fb?'資料存在 Firebase：所有開這個網址的平板和手機會即時同步，只有登入的帳號能修改；暫時斷網時會先顯示最後一次的內容。':mode==='db'?'資料存在雲端：用同一個看板連結開啟的手機和平板會即時同步。':'還沒設定 Firebase，資料只存在這台裝置的瀏覽器裡。'}
-$('#c-save').onclick=()=>{store.cfg({title:$('#c-title').value.trim()||'佈告欄',sec:+$('#c-sec').value||7,sound:$('#c-sound').checked}).then(ok=>{if(ok)toast('設定已儲存')})};
+$('#c-save').onclick=()=>{const rest={on:$('#c-rest').checked,from:$('#c-rfrom').value.slice(0,5),to:$('#c-rto').value.slice(0,5),sleep:$('#c-rsleep').checked};
+if(rest.on&&(!okTime(rest.from)||!okTime(rest.to)||rest.from===rest.to)){toast('請設定休息開始和結束時間，兩個不能一樣');return}
+store.cfg({title:$('#c-title').value.trim()||'佈告欄',sec:+$('#c-sec').value||7,sound:$('#c-sound').checked,rest}).then(ok=>{if(ok)toast('設定已儲存')})};
 $('#c-test').onclick=()=>{unlockAudio();setTimeout(()=>chime(true),60)};
 $('#c-pins').onclick=()=>{const p=$('#c-pin').value.trim();if(p&&!/^\d{4,8}$/.test(p)){toast('密碼請用 4 到 8 位數字');return}let ok;
 if(p)ok=LS.set(PINK,p);else{try{localStorage.removeItem(PINK);ok=true}catch(e){ok=false}}toast(ok?(p?'已設定密碼':'已取消密碼'):'這台裝置無法儲存密碼')};
@@ -546,6 +644,7 @@ try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
 auth=firebase.auth();auth.onAuthStateChanged(u=>{user=u;if(edOpen){if(!u)closeEd();else fillCfg()}});return fs}
 
 setStage('載入中…','');
+clock();setInterval(clock,1000);
 const cl=window.claude;
 if(!cl&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}
 if(cl&&typeof cl.use==='function'){const bt=setTimeout(startLocal,8000);
